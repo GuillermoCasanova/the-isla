@@ -67,7 +67,8 @@ let scrollCueOpacity = 1;
 let designersSectionEl;
 let scrollCueRaf = 0;
 
-const SCROLL_CUE_PEEK_FADE_PX = 140;
+/** Designers must peek further in before the cue fades (keeps hero/socials off-screen). */
+const SCROLL_CUE_PEEK_FADE_PX = 220;
 
 function updateScrollCueFromDesigners() {
   if (!designersSectionEl) return;
@@ -183,66 +184,9 @@ async function openItinerario(event) {
       ></video>
     {/if}
 
-    <nav class="home__socials" aria-label="Redes sociales">
-      {#if SOCIAL_INSTAGRAM_URL}
-        <a
-          class="home__social-link"
-          href={SOCIAL_INSTAGRAM_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="La Isla en Instagram"
-        >
-          <img
-            class="home__social-icon"
-            src={SOCIAL_ICON_INSTAGRAM}
-            alt=""
-            width="128"
-            height="128"
-            decoding="async"
-          />
-        </a>
-      {:else}
-        <span class="home__social-link" aria-label="Instagram">
-          <img
-            class="home__social-icon"
-            src={SOCIAL_ICON_INSTAGRAM}
-            alt=""
-            width="128"
-            height="128"
-            decoding="async"
-          />
-        </span>
-      {/if}
-
-      {#if SOCIAL_YOUTUBE_URL}
-        <a
-          class="home__social-link"
-          href={SOCIAL_YOUTUBE_URL}
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="La Isla en YouTube"
-        >
-          <img
-            class="home__social-icon home__social-icon--youtube"
-            src={SOCIAL_ICON_YOUTUBE}
-            alt=""
-            width="128"
-            height="128"
-            decoding="async"
-          />
-        </a>
-      {:else}
-        <span class="home__social-link" aria-label="YouTube">
-          <img
-            class="home__social-icon home__social-icon--youtube"
-            src={SOCIAL_ICON_YOUTUBE}
-            alt=""
-            width="128"
-            height="128"
-            decoding="async"
-          />
-        </span>
-      {/if}
+    <nav class="home__hero-nav" aria-label="Navegación del evento">
+      <span class="home__section-label home__hero-nav-item">Artistas</span>
+      <span class="home__section-label home__hero-nav-item">Itinerario</span>
     </nav>
 
     <div class="home__content">
@@ -270,6 +214,68 @@ async function openItinerario(event) {
             />
           {/if}
         </div>
+
+        <nav class="home__socials" aria-label="Redes sociales">
+          {#if SOCIAL_INSTAGRAM_URL}
+            <a
+              class="home__social-link"
+              href={SOCIAL_INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="La Isla en Instagram"
+            >
+              <img
+                class="home__social-icon"
+                src={SOCIAL_ICON_INSTAGRAM}
+                alt=""
+                width="128"
+                height="128"
+                decoding="async"
+              />
+            </a>
+          {:else}
+            <span class="home__social-link" aria-label="Instagram">
+              <img
+                class="home__social-icon"
+                src={SOCIAL_ICON_INSTAGRAM}
+                alt=""
+                width="128"
+                height="128"
+                decoding="async"
+              />
+            </span>
+          {/if}
+
+          {#if SOCIAL_YOUTUBE_URL}
+            <a
+              class="home__social-link"
+              href={SOCIAL_YOUTUBE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="La Isla en YouTube"
+            >
+              <img
+                class="home__social-icon home__social-icon--youtube"
+                src={SOCIAL_ICON_YOUTUBE}
+                alt=""
+                width="128"
+                height="128"
+                decoding="async"
+              />
+            </a>
+          {:else}
+            <span class="home__social-link" aria-label="YouTube">
+              <img
+                class="home__social-icon home__social-icon--youtube"
+                src={SOCIAL_ICON_YOUTUBE}
+                alt=""
+                width="128"
+                height="128"
+                decoding="async"
+              />
+            </span>
+          {/if}
+        </nav>
 
         {#if SHOW_EVENT_NAV}
           <div class="home__brand-actions">
@@ -307,7 +313,7 @@ async function openItinerario(event) {
       aria-hidden={scrollCueHidden}
       tabindex={scrollCueHidden ? -1 : 0}
     >
-      <span class="home__scroll-cue-label">Diseñadores</span>
+      <span class="home__section-label home__scroll-cue-label">Diseñadores</span>
       <span class="home__scroll-cue-chevrons" aria-hidden="true">
         <svg
           class="home__scroll-cue-chevron"
@@ -435,20 +441,18 @@ async function openItinerario(event) {
   position: relative;
   z-index: 1;
   min-height: 100svh;
+  box-sizing: border-box;
+  padding-bottom: clamp(2.5rem, 11vh, 5.5rem);
   overflow-x: hidden;
   overflow-y: visible;
 }
 
 .home__socials {
-  position: absolute;
-  z-index: 3;
-  top: clamp(1rem, 3vh, 1.5rem);
-  left: 50%;
-  transform: translateX(-50%);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: clamp(1.75rem, 9vw, 2.5rem);
+  gap: clamp(1.52rem, 7.8vw, 2.17rem);
+  margin: 0;
 }
 
 .home__social-link {
@@ -466,14 +470,14 @@ a.home__social-link:focus-visible {
 
 .home__social-icon {
   display: block;
-  width: clamp(2rem, 7vw, 2.5rem);
-  height: clamp(2rem, 7vw, 2.5rem);
+  width: clamp(1.57rem, 5.5vw, 1.96rem);
+  height: clamp(1.57rem, 5.5vw, 1.96rem);
   object-fit: contain;
 }
 
 .home__social-icon--youtube {
-  width: clamp(2.35rem, 8.2vw, 2.95rem);
-  height: clamp(2.35rem, 8.2vw, 2.95rem);
+  width: clamp(1.84rem, 6.4vw, 2.31rem);
+  height: clamp(1.84rem, 6.4vw, 2.31rem);
 }
 
 .home__background-picture {
@@ -512,25 +516,37 @@ a.home__social-link:focus-visible {
 .home__scroll-cue {
   position: absolute;
   z-index: 4;
-  bottom: clamp(2.25rem, 8vh, 3.75rem);
   left: 50%;
   transform: translateX(-50%);
+  bottom: calc(
+    clamp(3.35rem, 12vh, 5.25rem) + env(safe-area-inset-bottom, 0px)
+  );
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
-  padding: 0.5rem 0.75rem;
-  color: var(--isla-brand-ink, #374455);
+  gap: 0.2rem;
+  padding: 0.45rem 0.75rem 0.65rem;
+  box-sizing: border-box;
+  color: var(--home-label-ink, #0a0a0a);
   text-decoration: none;
   font-family: var(--font-isla-00260);
-  transition: opacity 0.45s ease;
+  transition:
+    opacity 0.45s ease,
+    color 0.28s ease;
 }
 
-.home__scroll-cue-label {
-  font-size: clamp(1.15rem, 4.5vw, 1.4rem);
+.home__section-label {
+  font-family: var(--font-isla-00260);
+  font-size: clamp(0.94rem, 3.65vw, 1.13rem);
   line-height: 1.2;
   letter-spacing: 0.14em;
   text-transform: uppercase;
+  color: var(--home-label-ink, #0a0a0a);
+  transition: color 0.28s ease;
+}
+
+.home__scroll-cue-label {
+  display: block;
 }
 
 .home__scroll-cue--hidden {
@@ -539,7 +555,7 @@ a.home__social-link:focus-visible {
 
 .home__scroll-cue:not(.home__scroll-cue--hidden):hover,
 .home__scroll-cue:not(.home__scroll-cue--hidden):focus-visible {
-  filter: opacity(0.72);
+  color: var(--isla-brand-ink, #374455);
   outline: none;
 }
 
@@ -554,7 +570,7 @@ a.home__social-link:focus-visible {
 
 .home__scroll-cue-chevron {
   display: block;
-  width: clamp(1.1rem, 3vw, 1.35rem);
+  width: clamp(0.89rem, 2.45vw, 1.1rem);
   height: auto;
 }
 
@@ -564,7 +580,7 @@ a.home__social-link:focus-visible {
     transform: translateY(0);
   }
   50% {
-    transform: translateY(0.2rem);
+    transform: translateY(0.12rem);
   }
 }
 
@@ -572,10 +588,14 @@ a.home__social-link:focus-visible {
   position: relative;
   z-index: 2;
   min-height: 100svh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: clamp(1.5rem, 5vw, 3rem);
+  padding-bottom: calc(
+    clamp(5.5rem, 18vh, 7.5rem) + env(safe-area-inset-bottom, 0px)
+  );
   box-sizing: border-box;
 }
 
@@ -583,7 +603,34 @@ a.home__social-link:focus-visible {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(1.75rem, 5vh, 2.75rem);
+  gap: clamp(1.35rem, 4vh, 2.25rem);
+}
+
+.home__hero-nav {
+  position: absolute;
+  z-index: 5;
+  top: calc(clamp(1.15rem, 4.25vh, 1.85rem) + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2rem, 8.5vw, 3.5rem);
+  margin: 0;
+  padding: 0;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+}
+
+.home__hero-nav-item {
+  cursor: default;
+  white-space: nowrap;
+}
+
+.home__hero-nav-item:hover,
+.home__hero-nav-item:focus-visible {
+  color: var(--isla-brand-ink, #374455);
+  outline: none;
 }
 
 .home__logo-wrap {
@@ -672,8 +719,10 @@ a.home__social-link:focus-visible {
 .home__designers {
   position: relative;
   z-index: 1;
-  padding: clamp(1.5rem, 5vw, 3rem);
   box-sizing: border-box;
+  padding-left: clamp(1.5rem, 5vw, 3rem);
+  padding-right: clamp(1.5rem, 5vw, 3rem);
+  padding-top: clamp(4.25rem, 17vh, 9rem);
   padding-bottom: clamp(2rem, 8vh, 4rem);
 }
 
@@ -714,6 +763,23 @@ a.home__social-link:focus-visible {
   margin: 0.75rem 0 0;
 }
 
+@media screen and (max-width: 899px) {
+  .home__scroll-cue {
+    bottom: calc(
+      clamp(4.35rem, 15vh, 6rem) + env(safe-area-inset-bottom, 0px)
+    );
+  }
+
+  .home__designers {
+    padding-top: clamp(1.85rem, 6.5vh, 3.5rem);
+  }
+
+  .home__designers-grid {
+    column-gap: clamp(2.65rem, 13vw, 3.75rem);
+    row-gap: clamp(2.5rem, 11vw, 3.5rem);
+  }
+}
+
 @media screen and (min-width: 768px) {
   .home::before {
     background-image: url("/home-hero.webp");
@@ -742,37 +808,53 @@ a.home__designer-link:focus-visible .home__designer-name {
 }
 
 @media screen and (min-width: 900px) {
-  .home__socials {
-    left: clamp(1rem, 3vw, 1.75rem);
-    transform: none;
-    justify-content: flex-start;
-    gap: clamp(1rem, 4vw, 1.5rem);
-  }
-
   .home__social-icon {
-    width: clamp(1.75rem, 3.25vw, 2.15rem);
-    height: clamp(1.75rem, 3.25vw, 2.15rem);
+    width: clamp(1.37rem, 2.55vw, 1.68rem);
+    height: clamp(1.37rem, 2.55vw, 1.68rem);
   }
 
   .home__social-icon--youtube {
-    width: clamp(2rem, 3.65vw, 2.45rem);
-    height: clamp(2rem, 3.65vw, 2.45rem);
+    width: clamp(1.57rem, 2.86vw, 1.92rem);
+    height: clamp(1.57rem, 2.86vw, 1.92rem);
+  }
+
+  .home__socials {
+    gap: clamp(1.3rem, 3.5vw, 1.87rem);
   }
 
   .home__designers {
-    padding-left: clamp(2rem, 5vw, 3.5rem);
-    padding-right: clamp(2rem, 5vw, 3.5rem);
+    padding-left: clamp(1.65rem, 4.25vw, 2.85rem);
+    padding-right: clamp(1.65rem, 4.25vw, 2.85rem);
+    padding-top: clamp(4.75rem, 15vh, 8.5rem);
+  }
+
+  .home__hero {
+    padding-bottom: clamp(3rem, 10vh, 5rem);
+  }
+
+  .home__scroll-cue {
+    bottom: calc(clamp(3.75rem, 10vh, 5.5rem) + env(safe-area-inset-bottom, 0px));
+  }
+
+  .home__section-label {
+    font-size: clamp(0.97rem, 1.7vw, 1.09rem);
+  }
+
+  .home__hero-nav {
+    top: calc(clamp(1.35rem, 3.5vh, 2.1rem) + env(safe-area-inset-top, 0px));
+    gap: clamp(2.35rem, 5.5vw, 4rem);
   }
 
   .home__designers-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(1.75rem, 2.75vw, 3rem);
-    max-width: 92rem;
+    gap: clamp(1.5rem, 2.35vw, 2.65rem);
+    max-width: 101.2rem;
   }
 
-  .home__scroll-cue-label {
-    font-size: clamp(1.2rem, 2.1vw, 1.5rem);
+  .home__designer-name {
+    font-size: clamp(1.05rem, 1.15vw, 1.32rem);
   }
+
 }
 
 @media (prefers-reduced-motion: reduce) {
