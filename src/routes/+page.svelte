@@ -134,10 +134,6 @@ onMount(() => {
 
 $: scrollCueHidden = scrollCueOpacity < 0.08;
 
-$: if (designersSectionEl) {
-  updateScrollCueFromDesigners();
-}
-
 $: canonicalUrl = `${$page.url.origin}${$page.url.pathname}`;
 $: ogImageUrl = `${$page.url.origin}/open-graph-image.png`;
 
@@ -146,9 +142,12 @@ async function openArtistas(event) {
   await artistasModal?.open(event.currentTarget);
 }
 
-async function openItinerario(event) {
+function openItinerario(event) {
+  const trigger = event?.currentTarget ?? null;
   itinerarioOpen = true;
-  await itinerarioModal?.open(event.currentTarget);
+  queueMicrotask(() => {
+    void itinerarioModal?.open(trigger);
+  });
 }
 </script>
 
@@ -186,7 +185,15 @@ async function openItinerario(event) {
 
     <nav class="home__hero-nav" aria-label="Navegación del evento">
       <span class="home__section-label home__hero-nav-item">Artistas</span>
-      <span class="home__section-label home__hero-nav-item">Itinerario</span>
+      <button
+        type="button"
+        class="home__section-label home__hero-nav-item home__hero-nav-item--btn"
+        aria-haspopup="dialog"
+        aria-expanded={itinerarioOpen}
+        on:click={openItinerario}
+      >
+        Itinerario
+      </button>
     </nav>
 
     <div class="home__content">
@@ -403,17 +410,15 @@ async function openItinerario(event) {
   </section>
 </div>
 
+<ItinerarioModal bind:this={itinerarioModal} bind:isOpen={itinerarioOpen} />
+
 {#if SHOW_EVENT_NAV}
   <ArtistasModal bind:this={artistasModal} bind:isOpen={artistasOpen} />
-
-  <ItinerarioModal
-    bind:this={itinerarioModal}
-    bind:isOpen={itinerarioOpen}
-  />
 {/if}
 
 <style>
 .home {
+  --home-label-ink: #000000;
   position: relative;
   z-index: 0;
   min-height: 100svh;
@@ -527,7 +532,7 @@ a.home__social-link:focus-visible {
   gap: 0.2rem;
   padding: 0.45rem 0.75rem 0.65rem;
   box-sizing: border-box;
-  color: var(--home-label-ink, #0a0a0a);
+  color: var(--home-label-ink, #000000);
   text-decoration: none;
   font-family: var(--font-isla-00260);
   transition:
@@ -541,8 +546,10 @@ a.home__social-link:focus-visible {
   line-height: 1.2;
   letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--home-label-ink, #0a0a0a);
-  transition: color 0.28s ease;
+  color: var(--home-label-ink, #000000);
+  transition:
+    color 0.28s ease,
+    opacity 0.28s ease;
 }
 
 .home__scroll-cue-label {
@@ -555,8 +562,18 @@ a.home__social-link:focus-visible {
 
 .home__scroll-cue:not(.home__scroll-cue--hidden):hover,
 .home__scroll-cue:not(.home__scroll-cue--hidden):focus-visible {
-  color: var(--isla-brand-ink, #374455);
   outline: none;
+}
+
+.home__scroll-cue:not(.home__scroll-cue--hidden):hover
+  .home__scroll-cue-label,
+.home__scroll-cue:not(.home__scroll-cue--hidden):focus-visible
+  .home__scroll-cue-label,
+.home__scroll-cue:not(.home__scroll-cue--hidden):hover
+  .home__scroll-cue-chevrons,
+.home__scroll-cue:not(.home__scroll-cue--hidden):focus-visible
+  .home__scroll-cue-chevrons {
+  opacity: 0.72;
 }
 
 .home__scroll-cue-chevrons {
@@ -608,7 +625,8 @@ a.home__social-link:focus-visible {
 
 .home__hero-nav {
   position: absolute;
-  z-index: 5;
+  z-index: 50;
+  pointer-events: auto;
   top: calc(clamp(1.15rem, 4.25vh, 1.85rem) + env(safe-area-inset-top, 0px));
   left: 50%;
   transform: translateX(-50%);
@@ -627,9 +645,28 @@ a.home__social-link:focus-visible {
   white-space: nowrap;
 }
 
+.home__hero-nav-item--btn {
+  cursor: pointer;
+  border: none;
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  background: transparent;
+  font-family: var(--font-isla-00260);
+  font-size: clamp(0.94rem, 3.65vw, 1.13rem);
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--home-label-ink, #000000);
+  text-align: center;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
 .home__hero-nav-item:hover,
 .home__hero-nav-item:focus-visible {
-  color: var(--isla-brand-ink, #374455);
+  opacity: 0.72;
   outline: none;
 }
 
@@ -759,7 +796,7 @@ a.home__social-link:focus-visible {
   line-height: 1.35;
   letter-spacing: 0.08em;
   text-align: center;
-  color: var(--isla-brand-ink, rgba(55, 68, 85, 1));
+  color: var(--home-label-ink, #000000);
   margin: 0.75rem 0 0;
 }
 
