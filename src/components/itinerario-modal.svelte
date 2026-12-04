@@ -120,9 +120,9 @@ onDestroy(() => {
     clamp(0.5rem, 3vw, 1rem)
     calc(clamp(0.75rem, 3vh, 1.25rem) + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
-  background-color: rgba(20, 18, 16, 0.42);
-  -webkit-backdrop-filter: blur(18px) saturate(1.05);
-  backdrop-filter: blur(18px) saturate(1.05);
+  background-color: rgba(14, 12, 10, 0.58);
+  -webkit-backdrop-filter: blur(32px) saturate(1.04);
+  backdrop-filter: blur(32px) saturate(1.04);
   overflow: hidden;
 }
 
@@ -185,22 +185,22 @@ onDestroy(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 3.1rem;
-  height: 3.1rem;
+  width: 2.65rem;
+  height: 2.65rem;
   padding: 0;
   border: none;
   background: transparent;
-  color: #000000;
-  font-size: clamp(2.25rem, 6vw, 2.65rem);
+  color: #ffffff;
+  font-size: 2.05rem;
   line-height: 1;
   cursor: pointer;
   pointer-events: auto;
-  transition: opacity 0.2s ease;
+  transition: color 0.25s ease;
 }
 
 .itinerario-overlay__close:hover,
 .itinerario-overlay__close:focus-visible {
-  opacity: 0.65;
+  color: #000000;
   outline: none;
 }
 
@@ -246,7 +246,7 @@ onDestroy(() => {
   ) or (backdrop-filter: blur(1px))
 ) {
   .itinerario-overlay {
-    background-color: rgba(0, 0, 0, 0.68);
+    background-color: rgba(0, 0, 0, 0.88);
   }
 }
 </style>

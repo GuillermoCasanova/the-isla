@@ -5,6 +5,7 @@ import { onDestroy, onMount, tick } from "svelte";
 
 const MOBILE_QUERY = "(max-width: 899px)";
 
+/** Swap `src` to `.jpg` under static/designers/ when optimized assets are ready. */
 const designers = [
   {
     name: "7 19 13",
@@ -215,7 +216,7 @@ onDestroy(() => {
         class="disenadores-overlay__content"
         on:scroll={updateIndex}
       >
-        {#each designers as designer}
+        {#each designers as designer, index}
           <figure class="disenadores-overlay__card">
             <a
               class="disenadores-overlay__link"
@@ -231,7 +232,7 @@ onDestroy(() => {
                 width="819"
                 height="1024"
                 decoding="async"
-                loading="eager"
+                loading={index === 0 ? "eager" : "lazy"}
               />
             </a>
             <figcaption class="disenadores-overlay__name">{designer.name}</figcaption>
@@ -252,7 +253,9 @@ onDestroy(() => {
   justify-content: center;
   padding: clamp(1rem, 4vh, 2rem) 1rem;
   box-sizing: border-box;
-  background: rgba(0, 0, 0, 0.72);
+  background-color: rgba(14, 12, 10, 0.58);
+  -webkit-backdrop-filter: blur(32px) saturate(1.04);
+  backdrop-filter: blur(32px) saturate(1.04);
   overflow: hidden;
 }
 
@@ -315,11 +318,12 @@ onDestroy(() => {
   font-size: 2.05rem;
   line-height: 1;
   cursor: pointer;
+  transition: color 0.25s ease;
 }
 
 .disenadores-overlay__close:hover,
 .disenadores-overlay__close:focus-visible {
-  color: rgba(55, 68, 85, 1);
+  color: #000000;
   outline: none;
 }
 
@@ -388,6 +392,13 @@ onDestroy(() => {
   padding: 0;
   flex-shrink: 0;
   width: 100%;
+  transition: color 0.25s ease;
+}
+
+.disenadores-overlay__name:hover,
+.disenadores-overlay__name:focus-visible {
+  color: #000000;
+  outline: none;
 }
 
 .disenadores-overlay__paper {
@@ -398,11 +409,13 @@ onDestroy(() => {
   .disenadores-overlay {
     display: block;
     padding: 0;
-    background-color: #ebe6dc;
+    background-color: rgba(14, 12, 10, 0.62);
+    -webkit-backdrop-filter: blur(32px) saturate(1.04);
+    backdrop-filter: blur(32px) saturate(1.04);
   }
 
   .disenadores-overlay__backdrop {
-    display: none;
+    display: block;
   }
 
   .disenadores-overlay__panel {
@@ -416,16 +429,7 @@ onDestroy(() => {
   }
 
   .disenadores-overlay__paper {
-    display: block;
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background-color: #ebe6dc;
-    background-image: url("/home-hero-mobile.webp");
-    background-size: cover;
-    background-position: center top;
-    background-repeat: no-repeat;
+    display: none;
   }
 
   .disenadores-overlay__header {
@@ -441,21 +445,18 @@ onDestroy(() => {
 
   .disenadores-overlay__close {
     pointer-events: auto;
-    width: 2.85rem;
-    height: 2.85rem;
-    font-size: 2.45rem;
-    color: #000000;
+    color: #ffffff;
     filter: none;
   }
 
   .disenadores-overlay__close:hover,
   .disenadores-overlay__close:focus-visible {
-    color: rgba(0, 0, 0, 0.62);
+    color: #000000;
     outline: none;
   }
 
   .disenadores-overlay__name {
-    color: var(--home-label-ink, #000000);
+    color: #ffffff;
   }
 
   .disenadores-nav {
@@ -498,8 +499,8 @@ onDestroy(() => {
     display: block;
     width: 2.09rem;
     height: 2.09rem;
-    background-color: #000000;
-    transition: background-color 0.25s ease, opacity 0.25s ease;
+    background-color: #ffffff;
+    transition: background-color 0.25s ease;
     -webkit-mask: center / contain no-repeat;
     mask: center / contain no-repeat;
   }
@@ -517,7 +518,7 @@ onDestroy(() => {
   .disenadores-nav__btn:hover .disenadores-nav__icon,
   .disenadores-nav__btn:focus-visible .disenadores-nav__icon,
   .disenadores-nav__btn:active .disenadores-nav__icon {
-    background-color: rgba(0, 0, 0, 0.62);
+    background-color: #000000;
   }
 
   .disenadores-overlay__content {
@@ -572,6 +573,35 @@ onDestroy(() => {
   }
 }
 
+/* Phones: bottom arrow row — avoids overlapping designer posts (tablets keep side arrows). */
+@media screen and (max-width: 640px) {
+  .disenadores-nav__btn {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(1rem, 4.25vh, 1.65rem));
+    transform: none;
+  }
+
+  .disenadores-nav__btn--prev {
+    left: clamp(1.35rem, 22vw, 4.5rem);
+    right: auto;
+  }
+
+  .disenadores-nav__btn--next {
+    right: clamp(1.35rem, 22vw, 4.5rem);
+    left: auto;
+  }
+
+  .disenadores-overlay__card {
+    padding: clamp(3rem, 10vh, 4.25rem) clamp(1.15rem, 4.5vw, 1.5rem)
+      clamp(4.75rem, 15vh, 5.75rem);
+  }
+
+  .disenadores-overlay__link,
+  .disenadores-overlay__name {
+    max-width: min(27.5rem, 96vw);
+  }
+}
+
 @media screen and (min-width: 900px) {
   .disenadores-overlay {
     padding: clamp(1rem, 3vh, 1.5rem) 0.75rem;
@@ -593,13 +623,12 @@ onDestroy(() => {
 
   .disenadores-overlay__close {
     pointer-events: auto;
-    color: #fff;
-    transition: color 0.25s ease;
+    color: #ffffff;
   }
 
   .disenadores-overlay__close:hover,
   .disenadores-overlay__close:focus-visible {
-    color: #4a6eb7;
+    color: #000000;
     outline: none;
   }
 
@@ -652,6 +681,14 @@ onDestroy(() => {
     font-size: clamp(1.13rem, 1.31vw, 1.43rem);
     margin-top: 0.215rem;
     max-width: 100%;
+  }
+}
+
+@supports not (
+  (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+) {
+  .disenadores-overlay {
+    background-color: rgba(0, 0, 0, 0.88);
   }
 }
 </style>

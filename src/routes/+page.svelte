@@ -266,13 +266,6 @@ async function openDisenadores(event) {
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: opacity 0.2s ease, transform 0.2s ease;
-}
-
-a.home__social-link:hover,
-a.home__social-link:focus-visible {
-  opacity: 0.72;
-  outline: none;
 }
 
 .home__social-icon {
@@ -280,6 +273,17 @@ a.home__social-link:focus-visible {
   width: clamp(1.57rem, 5.5vw, 1.96rem);
   height: clamp(1.57rem, 5.5vw, 1.96rem);
   object-fit: contain;
+  transition: filter 0.22s ease;
+}
+
+a.home__social-link:hover .home__social-icon,
+a.home__social-link:focus-visible .home__social-icon {
+  filter: brightness(0) invert(1);
+}
+
+a.home__social-link:hover,
+a.home__social-link:focus-visible {
+  outline: none;
 }
 
 .home__social-icon--youtube {
@@ -406,7 +410,8 @@ a.home__social-link:focus-visible {
 
 .home__hero-nav-item:hover,
 .home__hero-nav-item:focus-visible {
-  opacity: 0.72;
+  color: #ffffff;
+  opacity: 1;
   outline: none;
 }
 

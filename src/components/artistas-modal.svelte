@@ -7,36 +7,36 @@ const MOBILE_QUERY = "(max-width: 899px)";
 
 const artists = [
   {
-    desktopSrc: "/artistas/colectivo-family.png",
-    mobileSrc: "/artistas/colectivo-family.png",
+    desktopSrc: "/artistas/colectivo-family.jpg",
+    mobileSrc: "/artistas/colectivo-family.jpg",
     alt: "Colectivo Family — La Isla FW26",
     name: "Colectivo Family",
     instagram: "https://www.instagram.com/colectivo_fam/",
   },
   {
-    desktopSrc: "/artistas/nogi-wulia.png",
-    mobileSrc: "/artistas/nogi-wulia.png",
+    desktopSrc: "/artistas/nogi-wulia.jpg",
+    mobileSrc: "/artistas/nogi-wulia.jpg",
     alt: "Nogi Wulia — La Isla FW26",
     name: "Nogi Wulia",
     instagram: "https://www.instagram.com/nogiwulia/",
   },
   {
-    desktopSrc: "/artistas/aurelio-adasme.png",
-    mobileSrc: "/artistas/aurelio-adasme.png",
+    desktopSrc: "/artistas/aurelio-adasme.jpg",
+    mobileSrc: "/artistas/aurelio-adasme.jpg",
     alt: "Aurelio Adasme — La Isla FW26",
     name: "Aurelio Adasme",
     instagram: "https://www.instagram.com/aurelioadasme/",
   },
   {
-    desktopSrc: "/artistas/dj-kamion.png",
-    mobileSrc: "/artistas/dj-kamion.png",
+    desktopSrc: "/artistas/dj-kamion.jpg",
+    mobileSrc: "/artistas/dj-kamion.jpg",
     alt: "DJ Kamion — La Isla FW26",
     name: "DJ Kamion",
     instagram: "https://www.instagram.com/djkamion/",
   },
   {
-    desktopSrc: "/artistas/javylamonta.png",
-    mobileSrc: "/artistas/javylamonta.png",
+    desktopSrc: "/artistas/javylamonta.jpg",
+    mobileSrc: "/artistas/javylamonta.jpg",
     alt: "JAVYLAMONTA — La Isla FW26",
     name: "JAVYLAMONTA",
     instagram: "https://www.instagram.com/javylamonta/",
@@ -226,7 +226,7 @@ onDestroy(() => {
         class="artistas-overlay__content"
         on:scroll={updateIndex}
       >
-        {#each artists as artist}
+        {#each artists as artist, index}
           <figure class="artistas-overlay__card">
             <a
               class="artistas-overlay__link"
@@ -242,7 +242,7 @@ onDestroy(() => {
                 width="1080"
                 height="1350"
                 decoding="async"
-                loading="eager"
+                loading={index === 0 ? "eager" : "lazy"}
               />
             </a>
           </figure>
@@ -262,7 +262,9 @@ onDestroy(() => {
   justify-content: center;
   padding: clamp(1rem, 4vh, 2rem) 1rem;
   box-sizing: border-box;
-  background: rgba(0, 0, 0, 0.72);
+  background-color: rgba(14, 12, 10, 0.58);
+  -webkit-backdrop-filter: blur(32px) saturate(1.04);
+  backdrop-filter: blur(32px) saturate(1.04);
   overflow: hidden;
 }
 
@@ -325,11 +327,12 @@ onDestroy(() => {
   font-size: 2.05rem;
   line-height: 1;
   cursor: pointer;
+  transition: color 0.25s ease;
 }
 
 .artistas-overlay__close:hover,
 .artistas-overlay__close:focus-visible {
-  color: rgba(55, 68, 85, 1);
+  color: #000000;
   outline: none;
 }
 
@@ -388,11 +391,13 @@ onDestroy(() => {
   .artistas-overlay {
     display: block;
     padding: 0;
-    background-color: #ebe6dc;
+    background-color: rgba(14, 12, 10, 0.62);
+    -webkit-backdrop-filter: blur(32px) saturate(1.04);
+    backdrop-filter: blur(32px) saturate(1.04);
   }
 
   .artistas-overlay__backdrop {
-    display: none;
+    display: block;
   }
 
   .artistas-overlay__panel {
@@ -406,16 +411,7 @@ onDestroy(() => {
   }
 
   .artistas-overlay__paper {
-    display: block;
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background-color: #ebe6dc;
-    background-image: url("/home-hero-mobile.webp");
-    background-size: cover;
-    background-position: center top;
-    background-repeat: no-repeat;
+    display: none;
   }
 
   .artistas-overlay__header {
@@ -443,16 +439,13 @@ onDestroy(() => {
 
   .artistas-overlay__close {
     pointer-events: auto;
-    width: 2.85rem;
-    height: 2.85rem;
-    font-size: 2.45rem;
-    color: #000000;
+    color: #ffffff;
     filter: none;
   }
 
   .artistas-overlay__close:hover,
   .artistas-overlay__close:focus-visible {
-    color: rgba(0, 0, 0, 0.62);
+    color: #000000;
     outline: none;
   }
 
@@ -496,8 +489,8 @@ onDestroy(() => {
     display: block;
     width: 2.09rem;
     height: 2.09rem;
-    background-color: #000000;
-    transition: background-color 0.25s ease, opacity 0.25s ease;
+    background-color: #ffffff;
+    transition: background-color 0.25s ease;
     -webkit-mask: center / contain no-repeat;
     mask: center / contain no-repeat;
   }
@@ -515,7 +508,7 @@ onDestroy(() => {
   .artistas-nav__btn:hover .artistas-nav__icon,
   .artistas-nav__btn:focus-visible .artistas-nav__icon,
   .artistas-nav__btn:active .artistas-nav__icon {
-    background-color: rgba(0, 0, 0, 0.62);
+    background-color: #000000;
   }
 
   .artistas-overlay__content {
@@ -567,6 +560,30 @@ onDestroy(() => {
   }
 }
 
+/* Phones: arrows below the post so they do not overlap artwork (tablets keep side arrows). */
+@media screen and (max-width: 640px) {
+  .artistas-nav__btn {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(1rem, 4.25vh, 1.65rem));
+    transform: none;
+  }
+
+  .artistas-nav__btn--prev {
+    left: clamp(1.35rem, 22vw, 4.5rem);
+    right: auto;
+  }
+
+  .artistas-nav__btn--next {
+    right: clamp(1.35rem, 22vw, 4.5rem);
+    left: auto;
+  }
+
+  .artistas-overlay__link {
+    padding: clamp(3.25rem, 11vh, 4.5rem) clamp(1.15rem, 4.5vw, 1.5rem)
+      clamp(4.75rem, 15vh, 5.75rem);
+  }
+}
+
 @media screen and (min-width: 900px) {
   .artistas-overlay {
     padding: clamp(1rem, 3vh, 1.5rem) 0.75rem;
@@ -600,13 +617,12 @@ onDestroy(() => {
 
   .artistas-overlay__close {
     pointer-events: auto;
-    color: #fff;
-    transition: color 0.25s ease;
+    color: #ffffff;
   }
 
   .artistas-overlay__close:hover,
   .artistas-overlay__close:focus-visible {
-    color: #4a6eb7;
+    color: #000000;
     outline: none;
   }
 
@@ -643,6 +659,14 @@ onDestroy(() => {
     max-height: 100%;
     object-fit: contain;
     object-position: center;
+  }
+}
+
+@supports not (
+  (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+) {
+  .artistas-overlay {
+    background-color: rgba(0, 0, 0, 0.88);
   }
 }
 </style>
