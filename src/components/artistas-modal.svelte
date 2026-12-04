@@ -1,5 +1,6 @@
 <script>
 import { browser } from "$app/environment";
+import { openInstagramProfile, prefersInstagramApp } from "$lib/openInstagram.js";
 import { trapFocus, removeTrapFocus } from "$lib/trapFocus";
 import { onDestroy, onMount, tick } from "svelte";
 
@@ -240,9 +241,10 @@ onDestroy(() => {
             <a
               class="artistas-overlay__link"
               href={artist.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
+              target={prefersInstagramApp() ? undefined : "_blank"}
+              rel={prefersInstagramApp() ? undefined : "noopener noreferrer"}
               aria-label="{artist.name} en Instagram"
+              on:click={(event) => openInstagramProfile(artist.instagram, event)}
             >
               <img
                 class="artistas-overlay__img"
