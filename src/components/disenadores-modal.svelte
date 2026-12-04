@@ -94,7 +94,16 @@ export function close() {
   if (!browser) return;
 
   document.body.style.overflow = "";
-  removeTrapFocus(triggerEl);
+  removeTrapFocus();
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
+}
+
+function handleCloseClick(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  close();
 }
 
 function updateIndex() {
@@ -175,7 +184,7 @@ onDestroy(() => {
           type="button"
           class="disenadores-overlay__close"
           aria-label="Cerrar diseñadores"
-          on:click={close}
+          on:click={handleCloseClick}
         >
           <span aria-hidden="true">×</span>
         </button>
@@ -439,14 +448,18 @@ onDestroy(() => {
     left: 0;
     z-index: 4;
     justify-content: flex-end;
-    padding: 1rem;
+    padding: calc(0.65rem + env(safe-area-inset-top, 0px)) 1rem 0.35rem;
     pointer-events: none;
   }
 
   .disenadores-overlay__close {
     pointer-events: auto;
+    width: 3.975rem;
+    height: 3.975rem;
+    font-size: 3.075rem;
     color: #ffffff;
     filter: none;
+    touch-action: manipulation;
   }
 
   .disenadores-overlay__close:hover,

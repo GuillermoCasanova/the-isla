@@ -104,7 +104,16 @@ export function close() {
   if (!browser) return;
 
   document.body.style.overflow = "";
-  removeTrapFocus(triggerEl);
+  removeTrapFocus();
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
+}
+
+function handleCloseClick(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  close();
 }
 
 function updateIndex() {
@@ -185,7 +194,7 @@ onDestroy(() => {
           type="button"
           class="artistas-overlay__close"
           aria-label="Cerrar artistas"
-          on:click={close}
+          on:click={handleCloseClick}
         >
           <span aria-hidden="true">×</span>
         </button>
@@ -421,7 +430,7 @@ onDestroy(() => {
     left: 0;
     z-index: 4;
     justify-content: flex-end;
-    padding: 1rem;
+    padding: calc(0.65rem + env(safe-area-inset-top, 0px)) 1rem 0.35rem;
     pointer-events: none;
   }
 
@@ -439,8 +448,12 @@ onDestroy(() => {
 
   .artistas-overlay__close {
     pointer-events: auto;
+    width: 3.05rem;
+    height: 3.05rem;
+    font-size: 2.36rem;
     color: #ffffff;
     filter: none;
+    touch-action: manipulation;
   }
 
   .artistas-overlay__close:hover,
@@ -579,8 +592,8 @@ onDestroy(() => {
   }
 
   .artistas-overlay__link {
-    padding: clamp(3.25rem, 11vh, 4.5rem) clamp(1.15rem, 4.5vw, 1.5rem)
-      clamp(4.75rem, 15vh, 5.75rem);
+    padding: calc(clamp(3.65rem, 13vh, 5.15rem) + env(safe-area-inset-top, 0px))
+      clamp(1.15rem, 4.5vw, 1.5rem) clamp(4.75rem, 15vh, 5.75rem);
   }
 }
 

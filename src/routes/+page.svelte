@@ -1,5 +1,5 @@
 <script>
-import { tick } from "svelte";
+import { onMount, tick } from "svelte";
 import { page } from "$app/stores";
 import ArtistasModal from "../components/artistas-modal.svelte";
 import DisenadoresModal from "../components/disenadores-modal.svelte";
@@ -62,6 +62,14 @@ async function openDisenadores(event) {
   await tick();
   await disenadoresModal?.open(trigger);
 }
+
+onMount(() => {
+  document.documentElement.classList.add("is-home-locked");
+
+  return () => {
+    document.documentElement.classList.remove("is-home-locked");
+  };
+});
 </script>
 
 <svelte:head>
@@ -220,21 +228,37 @@ async function openDisenadores(event) {
 <DisenadoresModal bind:this={disenadoresModal} bind:isOpen={disenadoresOpen} />
 
 <style>
-.home {
-  --home-label-ink: #000000;
-  position: relative;
-  z-index: 0;
-  min-height: 100svh;
-  box-sizing: border-box;
-  overflow-x: hidden;
-  background-color: #ebe6dc;
+:global(html.is-home-locked),
+:global(html.is-home-locked body) {
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  overscroll-behavior: none;
+  position: fixed;
 }
 
-/** Full-viewport hero background. */
+.home {
+  --home-label-ink: #000000;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  min-height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  background-color: #ebe6dc;
+  touch-action: manipulation;
+}
+
+/** Full-viewport hero background (fixed size — avoids iOS URL-bar zoom on scroll). */
 .home::before {
   content: "";
   position: fixed;
-  inset: 0;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100lvh;
+  max-height: 100lvh;
   z-index: 0;
   pointer-events: none;
   background-color: #ebe6dc;
@@ -242,7 +266,8 @@ async function openDisenadores(event) {
   background-repeat: no-repeat;
   background-size: cover;
   background-position: center top;
-  transform: translateZ(0);
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
 }
 
 .home__hero {
@@ -395,6 +420,8 @@ a.home__social-link:focus-visible {
   margin: 0;
   padding: 0.35rem 0.5rem;
   touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
   -webkit-tap-highlight-color: transparent;
   background: transparent;
   font-family: var(--font-isla-00260);
@@ -408,11 +435,17 @@ a.home__social-link:focus-visible {
   -webkit-appearance: none;
 }
 
-.home__hero-nav-item:hover,
 .home__hero-nav-item:focus-visible {
   color: #ffffff;
   opacity: 1;
   outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home__hero-nav-item:hover {
+    color: #ffffff;
+    opacity: 1;
+  }
 }
 
 .home__logo-wrap {

@@ -38,7 +38,16 @@ export function close() {
   if (!browser) return;
 
   document.body.style.overflow = "";
-  removeTrapFocus(triggerEl);
+  removeTrapFocus();
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
+}
+
+function handleCloseClick(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  close();
 }
 
 function handleKeydown(event) {
@@ -85,7 +94,7 @@ onDestroy(() => {
           type="button"
           class="itinerario-overlay__close"
           aria-label="Cerrar itinerario"
-          on:click={close}
+          on:click={handleCloseClick}
         >
           <span aria-hidden="true">×</span>
         </button>
@@ -232,6 +241,13 @@ onDestroy(() => {
 }
 
 @media screen and (max-width: 899px) {
+  .itinerario-overlay__close {
+    width: 3.975rem;
+    height: 3.975rem;
+    font-size: 3.075rem;
+    touch-action: manipulation;
+  }
+
   .itinerario-overlay__img {
     max-height: calc(
       92svh - 2.5rem - env(safe-area-inset-top, 0px) -
