@@ -294,19 +294,22 @@ onDestroy(() => {
 .artistas-overlay__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 1rem;
   padding: 1rem 1.25rem 0.75rem;
   flex-shrink: 0;
 }
 
 .artistas-overlay__title {
-  font-family: var(--font-isla-00260);
-  font-size: 0.85rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #4a6eb7;
-  font-weight: 500;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .artistas-overlay__close {
@@ -468,8 +471,8 @@ onDestroy(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 3.15rem;
-    height: 3.15rem;
+    width: 2.93rem;
+    height: 2.93rem;
     padding: 0;
     border: none;
     background: transparent;
@@ -491,8 +494,8 @@ onDestroy(() => {
 
   .artistas-nav__icon {
     display: block;
-    width: 2.25rem;
-    height: 2.25rem;
+    width: 2.09rem;
+    height: 2.09rem;
     background-color: #000000;
     transition: background-color 0.25s ease, opacity 0.25s ease;
     -webkit-mask: center / contain no-repeat;
@@ -578,14 +581,25 @@ onDestroy(() => {
   }
 
   .artistas-overlay__header {
+    justify-content: flex-end;
     padding: 0 0.25rem 0.75rem;
+    pointer-events: none;
   }
 
   .artistas-overlay__title {
-    color: #fff;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   .artistas-overlay__close {
+    pointer-events: auto;
     color: #fff;
     transition: color 0.25s ease;
   }

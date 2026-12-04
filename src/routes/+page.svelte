@@ -1,7 +1,8 @@
 <script>
-import { onMount, tick } from "svelte";
+import { tick } from "svelte";
 import { page } from "$app/stores";
 import ArtistasModal from "../components/artistas-modal.svelte";
+import DisenadoresModal from "../components/disenadores-modal.svelte";
 import ItinerarioModal from "../components/itinerario-modal.svelte";
 
 import homepageLogo from "$lib/assets/homepage-logo.webp";
@@ -31,105 +32,12 @@ const SOCIAL_YOUTUBE_URL = "https://youtu.be/pYOXQddqEb8";
 const SOCIAL_ICON_INSTAGRAM = socialInstagram;
 const SOCIAL_ICON_YOUTUBE = socialYoutube;
 
-const designers = [
-  {
-    name: "7 19 13",
-    src: "/designers/7-19-13.webp",
-    instagramUrl: "https://www.instagram.com/71913_____/",
-  },
-  {
-    name: "NARC Moda",
-    src: "/designers/narc-moda.webp",
-    instagramUrl: "https://www.instagram.com/narc_moda/",
-  },
-  {
-    name: "Y Boutique",
-    src: "/designers/y-boutique.webp",
-    instagramUrl: "https://www.instagram.com/yboutiqueshop/",
-  },
-  {
-    name: "Braian Berrocales Silva",
-    src: "/designers/braian-berrocales-silva.webp",
-    instagramUrl: "https://www.instagram.com/braianberrocalessilva/",
-  },
-];
-
 let artistasModal;
 let artistasOpen = false;
+let disenadoresModal;
+let disenadoresOpen = false;
 let itinerarioModal;
 let itinerarioOpen = false;
-
-/** Fades out when the designers block enters the viewport (mobile + desktop). */
-let scrollCueOpacity = 1;
-let designersSectionEl;
-let scrollCueRaf = 0;
-
-/** Designers must peek further in before the cue fades (keeps hero/socials off-screen). */
-const SCROLL_CUE_PEEK_FADE_PX = 220;
-
-function updateScrollCueFromDesigners() {
-  if (!designersSectionEl) return;
-
-  const rect = designersSectionEl.getBoundingClientRect();
-  const vh = window.innerHeight;
-
-  let next = 1;
-
-  if (rect.top >= vh) {
-    next = 1;
-  } else if (rect.bottom <= 0) {
-    next = 0;
-  } else {
-    const peekPx = vh - rect.top;
-    const reduced = window.matchMedia("(prefers-reduced-motion: reduce)")
-      .matches;
-    if (reduced) {
-      next = peekPx > 32 ? 0 : 1;
-    } else {
-      next = Math.max(0, Math.min(1, 1 - peekPx / SCROLL_CUE_PEEK_FADE_PX));
-    }
-  }
-
-  scrollCueOpacity = next;
-}
-
-function onWindowScroll() {
-  cancelAnimationFrame(scrollCueRaf);
-  scrollCueRaf = requestAnimationFrame(updateScrollCueFromDesigners);
-}
-
-onMount(() => {
-  let io;
-  let mounted = true;
-
-  async function setup() {
-    await tick();
-    if (!mounted) return;
-    updateScrollCueFromDesigners();
-
-    if (designersSectionEl && typeof IntersectionObserver !== "undefined") {
-      io = new IntersectionObserver(() => onWindowScroll(), {
-        threshold: [0, 0.01, 0.05, 0.1, 0.15, 0.2, 0.3, 0.5, 0.75, 1],
-      });
-      io.observe(designersSectionEl);
-    }
-  }
-
-  setup();
-
-  window.addEventListener("scroll", onWindowScroll, { passive: true });
-  window.addEventListener("resize", onWindowScroll, { passive: true });
-
-  return () => {
-    mounted = false;
-    cancelAnimationFrame(scrollCueRaf);
-    window.removeEventListener("scroll", onWindowScroll);
-    window.removeEventListener("resize", onWindowScroll);
-    io?.disconnect();
-  };
-});
-
-$: scrollCueHidden = scrollCueOpacity < 0.08;
 
 $: canonicalUrl = `${$page.url.origin}${$page.url.pathname}`;
 $: ogImageUrl = `${$page.url.origin}/open-graph-image.png`;
@@ -146,6 +54,13 @@ async function openItinerario(event) {
   itinerarioOpen = true;
   await tick();
   await itinerarioModal?.open(trigger);
+}
+
+async function openDisenadores(event) {
+  const trigger = event?.currentTarget ?? null;
+  disenadoresOpen = true;
+  await tick();
+  await disenadoresModal?.open(trigger);
 }
 </script>
 
@@ -164,8 +79,6 @@ async function openItinerario(event) {
   <meta name="twitter:description" content={description} />
   <meta name="twitter:image" content={ogImageUrl} />
 </svelte:head>
-
-<svelte:window on:scroll={onWindowScroll} />
 
 <div class="home">
   <section class="home__hero" aria-label="Introducción">
@@ -284,115 +197,27 @@ async function openItinerario(event) {
         type="button"
         class="home__section-label home__hero-nav-item home__hero-nav-item--btn"
         aria-haspopup="dialog"
+        aria-expanded={disenadoresOpen}
+        on:click={openDisenadores}
+      >
+        Diseñadores
+      </button>
+      <button
+        type="button"
+        class="home__section-label home__hero-nav-item home__hero-nav-item--btn"
+        aria-haspopup="dialog"
         aria-expanded={itinerarioOpen}
         on:click={openItinerario}
       >
         Itinerario
       </button>
     </nav>
-
-    <a
-      class="home__scroll-cue"
-      class:home__scroll-cue--hidden={scrollCueHidden}
-      href="#diseñadores"
-      style="opacity: {scrollCueOpacity}; pointer-events: {scrollCueHidden
-        ? 'none'
-        : 'auto'};"
-      aria-hidden={scrollCueHidden}
-      tabindex={scrollCueHidden ? -1 : 0}
-    >
-      <span class="home__section-label home__scroll-cue-label">Diseñadores</span>
-      <span class="home__scroll-cue-chevrons" aria-hidden="true">
-        <svg
-          class="home__scroll-cue-chevron"
-          xmlns="http://www.w3.org/2000/svg"
-          width="20"
-          height="12"
-          viewBox="0 0 20 12"
-          focusable="false"
-        >
-          <path
-            d="M2 2.5 10 9.5 18 2.5"
-            stroke="currentColor"
-            stroke-width="1.25"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            fill="none"
-          />
-        </svg>
-        <svg
-          class="home__scroll-cue-chevron"
-          xmlns="http://www.w3.org/2000/svg"
-          width="20"
-          height="12"
-          viewBox="0 0 20 12"
-          focusable="false"
-        >
-          <path
-            d="M2 2.5 10 9.5 18 2.5"
-            stroke="currentColor"
-            stroke-width="1.25"
-            stroke-linecap="round"
-            stroke-linejoin="round"
-            fill="none"
-          />
-        </svg>
-      </span>
-    </a>
-  </section>
-
-  <section
-    bind:this={designersSectionEl}
-    id="diseñadores"
-    class="home__designers"
-    aria-label="Diseñadores FW26"
-  >
-    <ul class="home__designers-grid">
-      {#each designers as designer}
-        <li class="home__designer-card">
-          {#if designer.instagramUrl}
-            <a
-              class="home__designer-link"
-              href={designer.instagramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              aria-label="{designer.name} en Instagram"
-            >
-              <figure>
-                <img
-                  class="home__designer-img"
-                  src={designer.src}
-                  alt="{designer.name} — La Isla Fashion Show FW26"
-                  width="819"
-                  height="1024"
-                  loading="lazy"
-                  decoding="async"
-                />
-                <figcaption class="home__designer-name">{designer.name}</figcaption>
-              </figure>
-            </a>
-          {:else}
-            <figure>
-              <img
-                class="home__designer-img"
-                src={designer.src}
-                alt="{designer.name} — La Isla Fashion Show FW26"
-                width="819"
-                height="1024"
-                loading="lazy"
-                decoding="async"
-              />
-              <figcaption class="home__designer-name">{designer.name}</figcaption>
-            </figure>
-          {/if}
-        </li>
-      {/each}
-    </ul>
   </section>
 </div>
 
 <ItinerarioModal bind:this={itinerarioModal} bind:isOpen={itinerarioOpen} />
 <ArtistasModal bind:this={artistasModal} bind:isOpen={artistasOpen} />
+<DisenadoresModal bind:this={disenadoresModal} bind:isOpen={disenadoresOpen} />
 
 <style>
 .home {
@@ -405,7 +230,7 @@ async function openItinerario(event) {
   background-color: #ebe6dc;
 }
 
-/** One paper layer for the full page (hero + designers share the same tone). */
+/** Full-viewport hero background. */
 .home::before {
   content: "";
   position: fixed;
@@ -424,10 +249,9 @@ async function openItinerario(event) {
   position: relative;
   z-index: 1;
   min-height: 100svh;
+  min-height: 100dvh;
   box-sizing: border-box;
-  padding-bottom: clamp(2.5rem, 11vh, 5.5rem);
-  overflow-x: hidden;
-  overflow-y: visible;
+  overflow: hidden;
 }
 
 .home__socials {
@@ -496,28 +320,6 @@ a.home__social-link:focus-visible {
   opacity: 1;
 }
 
-.home__scroll-cue {
-  position: absolute;
-  z-index: 4;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: calc(
-    clamp(3.35rem, 12vh, 5.25rem) + env(safe-area-inset-bottom, 0px)
-  );
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.2rem;
-  padding: 0.45rem 0.75rem 0.65rem;
-  box-sizing: border-box;
-  color: var(--home-label-ink, #000000);
-  text-decoration: none;
-  font-family: var(--font-isla-00260);
-  transition:
-    opacity 0.45s ease,
-    color 0.28s ease;
-}
-
 .home__section-label {
   font-family: var(--font-isla-00260);
   font-size: clamp(0.94rem, 3.65vw, 1.13rem);
@@ -530,55 +332,6 @@ a.home__social-link:focus-visible {
     opacity 0.28s ease;
 }
 
-.home__scroll-cue-label {
-  display: block;
-}
-
-.home__scroll-cue--hidden {
-  pointer-events: none;
-}
-
-.home__scroll-cue:not(.home__scroll-cue--hidden):hover,
-.home__scroll-cue:not(.home__scroll-cue--hidden):focus-visible {
-  outline: none;
-}
-
-.home__scroll-cue:not(.home__scroll-cue--hidden):hover
-  .home__scroll-cue-label,
-.home__scroll-cue:not(.home__scroll-cue--hidden):focus-visible
-  .home__scroll-cue-label,
-.home__scroll-cue:not(.home__scroll-cue--hidden):hover
-  .home__scroll-cue-chevrons,
-.home__scroll-cue:not(.home__scroll-cue--hidden):focus-visible
-  .home__scroll-cue-chevrons {
-  opacity: 0.72;
-}
-
-.home__scroll-cue-chevrons {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.1rem;
-  line-height: 0;
-  animation: home-scroll-cue-bob 2.2s ease-in-out infinite;
-}
-
-.home__scroll-cue-chevron {
-  display: block;
-  width: clamp(0.89rem, 2.45vw, 1.1rem);
-  height: auto;
-}
-
-@keyframes home-scroll-cue-bob {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(0.12rem);
-  }
-}
-
 .home__content {
   position: relative;
   z-index: 2;
@@ -588,8 +341,11 @@ a.home__social-link:focus-visible {
   align-items: center;
   justify-content: center;
   padding: clamp(1.5rem, 5vw, 3rem);
+  padding-top: calc(
+    clamp(4.75rem, 16vh, 7.25rem) + env(safe-area-inset-top, 0px)
+  );
   padding-bottom: calc(
-    clamp(5.5rem, 18vh, 7.5rem) + env(safe-area-inset-bottom, 0px)
+    clamp(2rem, 6vh, 3rem) + env(safe-area-inset-bottom, 0px)
   );
   box-sizing: border-box;
   /* Let hero nav (above in z-index + later in DOM) receive taps in the top band */
@@ -687,67 +443,9 @@ a.home__social-link:focus-visible {
   pointer-events: none;
 }
 
-.home__designers {
-  position: relative;
-  z-index: 1;
-  box-sizing: border-box;
-  padding-left: clamp(1.5rem, 5vw, 3rem);
-  padding-right: clamp(1.5rem, 5vw, 3rem);
-  padding-top: clamp(4.25rem, 17vh, 9rem);
-  padding-bottom: clamp(2rem, 8vh, 4rem);
-}
-
-.home__designers-grid {
-  list-style: none;
-  margin: 0 auto;
-  padding: 0;
-  max-width: 88rem;
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: clamp(1.5rem, 6.5vw, 2.5rem);
-}
-
-.home__designer-card {
-  margin: 0;
-  min-width: 0;
-}
-
-.home__designer-card figure {
-  margin: 0;
-}
-
-.home__designer-img {
-  width: 100%;
-  height: auto;
-  display: block;
-  object-fit: contain;
-  aspect-ratio: 819 / 1024;
-}
-
-.home__designer-name {
-  font-family: var(--font-isla-00260);
-  font-size: clamp(0.95rem, 3.25vw, 1.2rem);
-  line-height: 1.35;
-  letter-spacing: 0.08em;
-  text-align: center;
-  color: var(--home-label-ink, #000000);
-  margin: 0.75rem 0 0;
-}
-
 @media screen and (max-width: 899px) {
-  .home__scroll-cue {
-    bottom: calc(
-      clamp(4.35rem, 15vh, 6rem) + env(safe-area-inset-bottom, 0px)
-    );
-  }
-
-  .home__designers {
-    padding-top: clamp(1.85rem, 6.5vh, 3.5rem);
-  }
-
-  .home__designers-grid {
-    column-gap: clamp(2.65rem, 13vw, 3.75rem);
-    row-gap: clamp(2.5rem, 11vw, 3.5rem);
+  .home__hero-nav {
+    gap: clamp(1.35rem, 6.5vw, 2.25rem);
   }
 }
 
@@ -760,22 +458,6 @@ a.home__social-link:focus-visible {
     width: min(54vw, 25.5rem);
     max-height: min(41.25vh, 19.5rem);
   }
-}
-
-.home__designer-link {
-  display: block;
-  color: inherit;
-  text-decoration: none;
-}
-
-a.home__designer-link:hover,
-a.home__designer-link:focus-visible {
-  outline: none;
-}
-
-a.home__designer-link:hover .home__designer-name,
-a.home__designer-link:focus-visible .home__designer-name {
-  opacity: 0.72;
 }
 
 @media screen and (min-width: 900px) {
@@ -793,20 +475,6 @@ a.home__designer-link:focus-visible .home__designer-name {
     gap: clamp(1.3rem, 3.5vw, 1.87rem);
   }
 
-  .home__designers {
-    padding-left: clamp(1.65rem, 4.25vw, 2.85rem);
-    padding-right: clamp(1.65rem, 4.25vw, 2.85rem);
-    padding-top: clamp(4.75rem, 15vh, 8.5rem);
-  }
-
-  .home__hero {
-    padding-bottom: clamp(3rem, 10vh, 5rem);
-  }
-
-  .home__scroll-cue {
-    bottom: calc(clamp(3.75rem, 10vh, 5.5rem) + env(safe-area-inset-bottom, 0px));
-  }
-
   .home__section-label {
     font-size: clamp(0.97rem, 1.7vw, 1.09rem);
   }
@@ -815,24 +483,9 @@ a.home__designer-link:focus-visible .home__designer-name {
     top: calc(clamp(1.35rem, 3.5vh, 2.1rem) + env(safe-area-inset-top, 0px));
     gap: clamp(2.35rem, 5.5vw, 4rem);
   }
-
-  .home__designers-grid {
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: clamp(1.5rem, 2.35vw, 2.65rem);
-    max-width: 101.2rem;
-  }
-
-  .home__designer-name {
-    font-size: clamp(1.05rem, 1.15vw, 1.32rem);
-  }
-
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .home__scroll-cue-chevrons {
-    animation: none;
-  }
-
   .home__background--video {
     display: none;
   }
