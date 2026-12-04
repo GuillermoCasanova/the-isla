@@ -54,9 +54,6 @@ const designers = [
   },
 ];
 
-/** Set true when the December event restores Artistas / Itinerario */
-const SHOW_EVENT_NAV = false;
-
 let artistasModal;
 let artistasOpen = false;
 let itinerarioModal;
@@ -138,16 +135,17 @@ $: canonicalUrl = `${$page.url.origin}${$page.url.pathname}`;
 $: ogImageUrl = `${$page.url.origin}/open-graph-image.png`;
 
 async function openArtistas(event) {
+  const trigger = event?.currentTarget ?? null;
   artistasOpen = true;
-  await artistasModal?.open(event.currentTarget);
+  await tick();
+  await artistasModal?.open(trigger);
 }
 
-function openItinerario(event) {
+async function openItinerario(event) {
   const trigger = event?.currentTarget ?? null;
   itinerarioOpen = true;
-  queueMicrotask(() => {
-    void itinerarioModal?.open(trigger);
-  });
+  await tick();
+  await itinerarioModal?.open(trigger);
 }
 </script>
 
@@ -183,19 +181,6 @@ function openItinerario(event) {
       ></video>
     {/if}
 
-    <nav class="home__hero-nav" aria-label="Navegación del evento">
-      <span class="home__section-label home__hero-nav-item">Artistas</span>
-      <button
-        type="button"
-        class="home__section-label home__hero-nav-item home__hero-nav-item--btn"
-        aria-haspopup="dialog"
-        aria-expanded={itinerarioOpen}
-        on:click={openItinerario}
-      >
-        Itinerario
-      </button>
-    </nav>
-
     <div class="home__content">
       <div class="home__brand">
         <div class="home__logo-wrap">
@@ -209,17 +194,15 @@ function openItinerario(event) {
             fetchpriority="high"
           />
 
-          {#if !SHOW_EVENT_NAV}
-            <img
-              class="home__dates"
-              src={datesFw26}
-              alt=""
-              width="93"
-              height="38"
-              decoding="async"
-              aria-hidden="true"
-            />
-          {/if}
+          <img
+            class="home__dates"
+            src={datesFw26}
+            alt=""
+            width="93"
+            height="38"
+            decoding="async"
+            aria-hidden="true"
+          />
         </div>
 
         <nav class="home__socials" aria-label="Redes sociales">
@@ -284,31 +267,29 @@ function openItinerario(event) {
           {/if}
         </nav>
 
-        {#if SHOW_EVENT_NAV}
-          <div class="home__brand-actions">
-            <button
-              type="button"
-              class="home-nav-trigger home-nav-trigger--label"
-              aria-haspopup="dialog"
-              aria-expanded={artistasOpen}
-              on:click={openArtistas}
-            >
-              Artistas
-            </button>
-
-            <button
-              type="button"
-              class="home-nav-trigger home-nav-trigger--label"
-              aria-haspopup="dialog"
-              aria-expanded={itinerarioOpen}
-              on:click={openItinerario}
-            >
-              Itinerario
-            </button>
-          </div>
-        {/if}
       </div>
     </div>
+
+    <nav class="home__hero-nav" aria-label="Navegación del evento">
+      <button
+        type="button"
+        class="home__section-label home__hero-nav-item home__hero-nav-item--btn"
+        aria-haspopup="dialog"
+        aria-expanded={artistasOpen}
+        on:click={openArtistas}
+      >
+        Artistas
+      </button>
+      <button
+        type="button"
+        class="home__section-label home__hero-nav-item home__hero-nav-item--btn"
+        aria-haspopup="dialog"
+        aria-expanded={itinerarioOpen}
+        on:click={openItinerario}
+      >
+        Itinerario
+      </button>
+    </nav>
 
     <a
       class="home__scroll-cue"
@@ -411,10 +392,7 @@ function openItinerario(event) {
 </div>
 
 <ItinerarioModal bind:this={itinerarioModal} bind:isOpen={itinerarioOpen} />
-
-{#if SHOW_EVENT_NAV}
-  <ArtistasModal bind:this={artistasModal} bind:isOpen={artistasOpen} />
-{/if}
+<ArtistasModal bind:this={artistasModal} bind:isOpen={artistasOpen} />
 
 <style>
 .home {
@@ -614,6 +592,12 @@ a.home__social-link:focus-visible {
     clamp(5.5rem, 18vh, 7.5rem) + env(safe-area-inset-bottom, 0px)
   );
   box-sizing: border-box;
+  /* Let hero nav (above in z-index + later in DOM) receive taps in the top band */
+  pointer-events: none;
+}
+
+.home__content * {
+  pointer-events: auto;
 }
 
 .home__brand {
@@ -676,56 +660,6 @@ a.home__social-link:focus-visible {
   width: fit-content;
   max-width: 100%;
   flex-shrink: 0;
-}
-
-.home__brand-actions {
-  --nav-trigger-size: clamp(0.85rem, 2.5vw, 1rem);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(1.25rem, 4vw, 2rem);
-}
-
-.home-nav-trigger {
-  position: relative;
-  font-family: var(--font-isla-00260);
-  font-size: var(--nav-trigger-size);
-  line-height: 1;
-  color: #4a6eb7;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  padding: 0.25rem 0.5rem;
-  transition: color 0.25s ease;
-}
-
-.home-nav-trigger--label {
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.home-nav-trigger::after {
-  content: "";
-  position: absolute;
-  left: 0.5rem;
-  right: 0.5rem;
-  bottom: 0.15em;
-  height: 2px;
-  background-color: rgba(55, 68, 85, 1);
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 0.22s ease;
-}
-
-.home-nav-trigger:hover,
-.home-nav-trigger:focus-visible {
-  color: rgba(55, 68, 85, 1);
-  outline: none;
-}
-
-.home-nav-trigger:hover::after,
-.home-nav-trigger:focus-visible::after {
-  transform: scaleX(1);
 }
 
 .home__logo {
@@ -901,15 +835,6 @@ a.home__designer-link:focus-visible .home__designer-name {
 
   .home__background--video {
     display: none;
-  }
-
-  .home-nav-trigger::after {
-    transition: none;
-  }
-
-  .home-nav-trigger:hover::after,
-  .home-nav-trigger:focus-visible::after {
-    transform: scaleX(1);
   }
 }
 </style>

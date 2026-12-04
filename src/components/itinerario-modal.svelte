@@ -185,13 +185,13 @@ onDestroy(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2.5rem;
-  height: 2.5rem;
+  width: 3.1rem;
+  height: 3.1rem;
   padding: 0;
   border: none;
   background: transparent;
   color: #000000;
-  font-size: clamp(1.85rem, 5vw, 2.1rem);
+  font-size: clamp(2.25rem, 6vw, 2.65rem);
   line-height: 1;
   cursor: pointer;
   pointer-events: auto;

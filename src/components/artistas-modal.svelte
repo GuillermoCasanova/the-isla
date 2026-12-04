@@ -7,32 +7,39 @@ const MOBILE_QUERY = "(max-width: 899px)";
 
 const artists = [
   {
-    desktopSrc: "/artistas/tito-auger-desktop.png",
-    mobileSrc: "/artistas/tito-auger-mobile.png",
-    alt: "Tito Auger — La Isla Fashion Show",
-    name: "Tito Auger",
-    instagram: "https://www.instagram.com/titoauger/",
+    desktopSrc: "/artistas/colectivo-family.png",
+    mobileSrc: "/artistas/colectivo-family.png",
+    alt: "Colectivo Family — La Isla FW26",
+    name: "Colectivo Family",
+    instagram: "https://www.instagram.com/colectivo_fam/",
   },
   {
-    desktopSrc: "/artistas/dj-kamion-desktop.png",
-    mobileSrc: "/artistas/dj-kamion-mobile.png",
-    alt: "DJ Kamion — La Isla Fashion Show",
+    desktopSrc: "/artistas/nogi-wulia.png",
+    mobileSrc: "/artistas/nogi-wulia.png",
+    alt: "Nogi Wulia — La Isla FW26",
+    name: "Nogi Wulia",
+    instagram: "https://www.instagram.com/nogiwulia/",
+  },
+  {
+    desktopSrc: "/artistas/aurelio-adasme.png",
+    mobileSrc: "/artistas/aurelio-adasme.png",
+    alt: "Aurelio Adasme — La Isla FW26",
+    name: "Aurelio Adasme",
+    instagram: "https://www.instagram.com/aurelioadasme/",
+  },
+  {
+    desktopSrc: "/artistas/dj-kamion.png",
+    mobileSrc: "/artistas/dj-kamion.png",
+    alt: "DJ Kamion — La Isla FW26",
     name: "DJ Kamion",
-    instagram: "https://www.instagram.com/kamila_sophiaaa/",
+    instagram: "https://www.instagram.com/djkamion/",
   },
   {
-    desktopSrc: "/artistas/javylamonta-desktop.png",
-    mobileSrc: "/artistas/javylamonta-mobile.png",
-    alt: "JAVYLAMONTA — La Isla Fashion Show",
+    desktopSrc: "/artistas/javylamonta.png",
+    mobileSrc: "/artistas/javylamonta.png",
+    alt: "JAVYLAMONTA — La Isla FW26",
     name: "JAVYLAMONTA",
     instagram: "https://www.instagram.com/javylamonta/",
-  },
-  {
-    desktopSrc: "/artistas/habichuelas-desktop.png",
-    mobileSrc: "/artistas/habichuelas-mobile.png",
-    alt: "Habichuelas — La Isla Fashion Show",
-    name: "Habichuelas",
-    instagram: "https://www.instagram.com/_habichuelas_/",
   },
 ];
 
@@ -249,7 +256,7 @@ onDestroy(() => {
 .artistas-overlay {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 500000;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -306,13 +313,13 @@ onDestroy(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.65rem;
+  height: 2.65rem;
   padding: 0;
   border: none;
   background: transparent;
   color: #4a6eb7;
-  font-size: 1.75rem;
+  font-size: 2.05rem;
   line-height: 1;
   cursor: pointer;
 }
@@ -378,7 +385,7 @@ onDestroy(() => {
   .artistas-overlay {
     display: block;
     padding: 0;
-    background: #ebe9e4;
+    background-color: #ebe6dc;
   }
 
   .artistas-overlay__backdrop {
@@ -401,10 +408,10 @@ onDestroy(() => {
     inset: 0;
     z-index: 0;
     pointer-events: none;
-    background-color: #ebe9e4;
-    background-image: url("/artistas/paper-texture.png");
+    background-color: #ebe6dc;
+    background-image: url("/home-hero-mobile.webp");
     background-size: cover;
-    background-position: center;
+    background-position: center top;
     background-repeat: no-repeat;
   }
 
@@ -433,7 +440,17 @@ onDestroy(() => {
 
   .artistas-overlay__close {
     pointer-events: auto;
-    font-size: 2rem;
+    width: 2.85rem;
+    height: 2.85rem;
+    font-size: 2.45rem;
+    color: #000000;
+    filter: none;
+  }
+
+  .artistas-overlay__close:hover,
+  .artistas-overlay__close:focus-visible {
+    color: rgba(0, 0, 0, 0.62);
+    outline: none;
   }
 
   .artistas-nav {
@@ -451,8 +468,8 @@ onDestroy(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 3.15rem;
+    height: 3.15rem;
     padding: 0;
     border: none;
     background: transparent;
@@ -474,10 +491,10 @@ onDestroy(() => {
 
   .artistas-nav__icon {
     display: block;
-    width: 1.75rem;
-    height: 1.75rem;
-    background-color: #4a6eb7;
-    transition: background-color 0.25s ease;
+    width: 2.25rem;
+    height: 2.25rem;
+    background-color: #000000;
+    transition: background-color 0.25s ease, opacity 0.25s ease;
     -webkit-mask: center / contain no-repeat;
     mask: center / contain no-repeat;
   }
@@ -495,7 +512,7 @@ onDestroy(() => {
   .artistas-nav__btn:hover .artistas-nav__icon,
   .artistas-nav__btn:focus-visible .artistas-nav__icon,
   .artistas-nav__btn:active .artistas-nav__icon {
-    background-color: rgba(55, 68, 85, 1);
+    background-color: rgba(0, 0, 0, 0.62);
   }
 
   .artistas-overlay__content {
@@ -582,7 +599,7 @@ onDestroy(() => {
   .artistas-overlay__content {
     position: static;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: clamp(0.5rem, 1.5vw, 1rem);
     overflow: hidden;
     align-items: stretch;
