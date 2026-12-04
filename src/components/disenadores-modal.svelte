@@ -1,6 +1,6 @@
 <script>
 import { browser } from "$app/environment";
-import { openInstagramProfile, prefersInstagramApp } from "$lib/openInstagram.js";
+import { instagramAnchorProps } from "$lib/openInstagram.js";
 import { trapFocus, removeTrapFocus } from "$lib/trapFocus";
 import { onDestroy, onMount, tick } from "svelte";
 
@@ -227,15 +227,14 @@ onDestroy(() => {
         on:scroll={updateIndex}
       >
         {#each designers as designer, index}
+          {@const ig = instagramAnchorProps(designer.instagram)}
           <figure class="disenadores-overlay__card">
             <a
               class="disenadores-overlay__link"
-              href={designer.instagram}
-              target={prefersInstagramApp() ? undefined : "_blank"}
-              rel={prefersInstagramApp() ? undefined : "noopener noreferrer"}
+              href={ig.href}
+              target={ig.target}
+              rel={ig.rel}
               aria-label="{designer.name} en Instagram"
-              on:click={(event) =>
-                openInstagramProfile(designer.instagram, event)}
             >
               <img
                 class="disenadores-overlay__img"

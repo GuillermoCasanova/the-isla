@@ -19,44 +19,50 @@ export function instagramUsernameFromUrl(url) {
   try {
     const { pathname } = new URL(url);
     const segment = pathname.replace(/^\/+|\/+$/g, "").split("/")[0];
-    return segment || null;
+    if (!segment || segment === "_u") {
+      const parts = pathname.replace(/^\/+|\/+$/g, "").split("/");
+      return parts[1] || null;
+    }
+    return segment;
   } catch {
     return null;
   }
 }
 
 /**
- * On phones/tablets, open the Instagram app when installed; otherwise same-tab web profile.
- * On desktop, no-op so the anchor can use target="_blank".
+ * Link props for Instagram profile anchors.
+ * - Desktop: normal https URL in a new tab.
+ * - iOS Safari: https `/_u/` profile URL in the same tab (Universal Link → Instagram app).
+ * - Android: intent URL with https fallback when the app is missing.
+ *
+ * Do not intercept clicks with preventDefault on iOS — that blocks Universal Links.
  */
-export function openInstagramProfile(webUrl, event) {
-  if (!isMobileInstagramClient()) return;
+export function instagramAnchorProps(webUrl) {
+  if (!isMobileInstagramClient()) {
+    return {
+      href: webUrl,
+      target: "_blank",
+      rel: "noopener noreferrer",
+    };
+  }
 
   const username = instagramUsernameFromUrl(webUrl);
-  if (!username) return;
+  if (!username) {
+    return { href: webUrl, target: undefined, rel: undefined };
+  }
 
-  event.preventDefault();
+  if (/Android/i.test(navigator.userAgent)) {
+    const fallback = encodeURIComponent(webUrl);
+    return {
+      href: `intent://instagram.com/_u/${username}/#Intent;package=com.instagram.android;scheme=https;S.browser_fallback_url=${fallback};end`,
+      target: undefined,
+      rel: undefined,
+    };
+  }
 
-  const appUrl = `instagram://user?username=${encodeURIComponent(username)}`;
-
-  let timer;
-  const cleanup = () => {
-    if (timer) clearTimeout(timer);
-    document.removeEventListener("visibilitychange", onVisibility);
-    window.removeEventListener("pagehide", cleanup);
+  return {
+    href: `https://www.instagram.com/_u/${username}/`,
+    target: undefined,
+    rel: undefined,
   };
-
-  const onVisibility = () => {
-    if (document.visibilityState === "hidden") cleanup();
-  };
-
-  document.addEventListener("visibilitychange", onVisibility);
-  window.addEventListener("pagehide", cleanup);
-
-  timer = setTimeout(() => {
-    cleanup();
-    window.location.assign(webUrl);
-  }, 2000);
-
-  window.location.href = appUrl;
 }
