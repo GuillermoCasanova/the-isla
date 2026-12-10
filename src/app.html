@@ -24,11 +24,11 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        background: #fff;
+        background: #000;
       }
       #app-shell-loader .app-shell-loader__mark {
         width: 8rem;
-        color: rgb(221, 221, 221);
+        color: #fafaf9;
         max-height: min(46vh, 400px);
         animation: app-shell-pulse 2s ease-in-out infinite alternate;
       }
@@ -37,13 +37,15 @@
         width: 100%;
         height: auto;
         max-height: min(46vh, 400px);
+        /* Dark reef art → warm off-white on black loader */
+        filter: brightness(0) invert(1) sepia(0.08) saturate(0.2) hue-rotate(350deg);
       }
       @keyframes app-shell-pulse {
         from {
           opacity: 0;
         }
         to {
-          opacity: 0.8;
+          opacity: 1;
         }
       }
       @media (prefers-reduced-motion: reduce) {
