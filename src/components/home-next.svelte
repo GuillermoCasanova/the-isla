@@ -4,7 +4,7 @@ import laIslaLogo from "$lib/assets/la-isla/la-isla-logo.svg";
 
 /** @type {HTMLDetailsElement | undefined} */
 let showsDetailsEl;
-let fs26Soon = false;
+let ss26Soon = false;
 
 onMount(() => {
   document.documentElement.classList.add("is-home-locked");
@@ -16,17 +16,17 @@ onMount(() => {
 
 function closeShows() {
   if (showsDetailsEl) showsDetailsEl.open = false;
-  fs26Soon = false;
+  ss26Soon = false;
 }
 
 function handleToggle() {
-  if (!showsDetailsEl?.open) fs26Soon = false;
+  if (!showsDetailsEl?.open) ss26Soon = false;
 }
 
-function blockFs26(event) {
+function blockSs26(event) {
   event.preventDefault();
   event.stopPropagation();
-  fs26Soon = true;
+  ss26Soon = true;
 }
 
 function handleKeydown(event) {
@@ -71,9 +71,9 @@ function handleKeydown(event) {
                 class="home-next__modal-link home-next__modal-link--soon"
                 aria-disabled="true"
                 onclick="event.preventDefault(); this.textContent = 'coming soon';"
-                on:click={blockFs26}
+                on:click={blockSs26}
               >
-                {fs26Soon ? "coming soon" : "FS26"}
+                {ss26Soon ? "coming soon" : "SS26"}
               </button>
             </nav>
           </div>

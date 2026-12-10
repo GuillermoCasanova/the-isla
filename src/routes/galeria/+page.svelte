@@ -746,6 +746,52 @@ onDestroy(() => {
   opacity: 0.55;
 }
 
+@media screen and (max-width: 767px) {
+  .galeria-page__header-inner {
+    inset: 0;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto 1fr auto;
+    align-items: start;
+    column-gap: 0.75rem;
+    row-gap: 0;
+    padding: calc(1.25rem + env(safe-area-inset-top, 0px)) 1.25rem
+      1.25rem;
+    background: linear-gradient(
+        to bottom,
+        rgba(12, 12, 12, 0.72) 0%,
+        rgba(12, 12, 12, 0.28) 18%,
+        rgba(12, 12, 12, 0) 36%
+      ),
+      linear-gradient(
+        to top,
+        rgba(12, 12, 12, 0.62) 0%,
+        rgba(12, 12, 12, 0.22) 22%,
+        rgba(12, 12, 12, 0) 40%
+      );
+  }
+
+  .galeria-page__home-link {
+    grid-column: 1;
+    grid-row: 1;
+    justify-self: start;
+  }
+
+  .galeria-page__title {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    text-align: right;
+  }
+
+  .galeria-page__credit {
+    grid-column: 2;
+    grid-row: 3;
+    justify-self: end;
+    align-self: end;
+  }
+}
+
 .galeria-page__main {
   position: relative;
   z-index: 1;
