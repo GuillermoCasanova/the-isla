@@ -1,6 +1,18 @@
 /** @typedef {{ src: string; alt: string }} GaleriaPhoto */
 /** @typedef {{ id: string; name: string; instagram: string; photos: GaleriaPhoto[] }} GaleriaSection */
 
+/** Photographer credited in the FW26 gallery header. */
+export const GALERIA_PHOTOGRAPHER = "Natalie Rosado";
+
+/** Hero clip (Instagram /p/DgqqquoS5AO, 30s–40s loop). */
+export const GALERIA_HERO = {
+  src: "/show-assets/fw26/galeria-hero.mp4",
+  poster: "/show-assets/fw26/galeria-hero.jpg",
+  alt: "La Isla FW26 — recap",
+  width: 1920,
+  height: 1080,
+};
+
 /** @param {string} slug @param {number} count @param {string} designerName */
 function photosFor(slug, count, designerName) {
   return Array.from({ length: count }, (_, i) => {

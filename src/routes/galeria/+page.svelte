@@ -1,253 +1,357 @@
 <script>
 import { browser } from "$app/environment";
 import { page } from "$app/stores";
-import { GALERIA_SECTIONS } from "$lib/galeria-fw26-data.js";
+import {
+  GALERIA_HERO,
+  GALERIA_PHOTOGRAPHER,
+  GALERIA_SECTIONS,
+} from "$lib/galeria-fw26-data.js";
 import { instagramAnchorProps } from "$lib/openInstagram.js";
-import { quartOut } from "svelte/easing";
-import { onDestroy, onMount } from "svelte";
-import { fly } from "svelte/transition";
+import { trapFocus, removeTrapFocus } from "$lib/trapFocus";
+import { onDestroy, onMount, tick } from "svelte";
+import Swiper from "swiper";
+import "swiper/css";
 
 const description =
   "Galería La Isla Fashion Show FW26 — looks de 7 19 13, NARC Moda, Y Boutique y Braian Berrocales Silva.";
 const ogTitle = "La Isla FW26 — Galería";
 
-const LOOK_KEY = "galeria-look";
+const GRID_DESKTOP_MQ = "(min-width: 768px)";
+const HERO_VIDEO_START = 4;
+let heroVideoReady = false;
 
 let viewerOpen = false;
-let viewerSectionIndex = 0;
-let viewerPhotoIndex = 0;
-/** @type {"isla" | "archive"} */
-let look = "isla";
+/** @type {2 | 4} */
+let gridCols = 2;
 $: canonicalUrl = `${$page.url.origin}${$page.url.pathname}`;
 $: ogImageUrl = `${$page.url.origin}/open-graph-image.png`;
 
-$: viewerSection = GALERIA_SECTIONS[viewerSectionIndex];
-$: viewerPhotos = viewerSection?.photos ?? [];
-$: viewerPhoto = viewerPhotos[viewerPhotoIndex];
-$: canGoPrev =
-  viewerPhotoIndex > 0 || viewerSectionIndex > 0;
-$: canGoNext =
-  viewerPhotoIndex < viewerPhotos.length - 1 ||
-  viewerSectionIndex < GALERIA_SECTIONS.length - 1;
+const VIEWER_SLIDES = GALERIA_SECTIONS.flatMap((section, sectionIndex) => {
+  /** @type {Array<
+   *   | { type: 'break'; key: string; sectionIndex: number; name: string }
+   *   | { type: 'photo'; key: string; sectionIndex: number; photoIndex: number; src: string; alt: string }
+   * >} */
+  const slides = [];
+  if (sectionIndex > 0) {
+    slides.push({
+      type: "break",
+      key: `${section.id}-break`,
+      sectionIndex,
+      name: section.name,
+    });
+  }
+  section.photos.forEach((photo, photoIndex) => {
+    slides.push({
+      type: "photo",
+      key: `${section.id}-${photoIndex}`,
+      sectionIndex,
+      photoIndex,
+      src: photo.src,
+      alt: photo.alt,
+    });
+  });
+  return slides;
+});
 
-function setLook(next) {
-  look = next;
+const VIEWER_PHOTO_COUNT = VIEWER_SLIDES.filter((s) => s.type === "photo").length;
+
+let viewerFlatIndex = 0;
+$: viewerSlide = VIEWER_SLIDES[viewerFlatIndex];
+$: canGoPrev = viewerFlatIndex > 0;
+$: canGoNext = viewerFlatIndex < VIEWER_SLIDES.length - 1;
+
+/**
+ * Hide until currentTime is at startSec, then play. Restart there (not 0).
+ * @param {HTMLVideoElement} node
+ * @param {number} startSec
+ */
+function heroLoopFrom(node, startSec) {
+  const EPS = 0.05;
+  let ready = false;
+
+  function atStart() {
+    return node.currentTime >= startSec - EPS;
+  }
+
+  function revealAndPlay() {
+    if (!atStart()) return;
+    if (!ready) {
+      ready = true;
+      heroVideoReady = true;
+    }
+    if (node.paused) node.play().catch(() => {});
+  }
+
+  function onLoaded() {
+    node.pause();
+    if (!atStart()) node.currentTime = startSec;
+    else revealAndPlay();
+  }
+
+  function onSeeked() {
+    if (!atStart()) {
+      node.currentTime = startSec;
+      return;
+    }
+    revealAndPlay();
+  }
+
+  function onEnded() {
+    node.currentTime = startSec;
+  }
+
+  node.addEventListener("loadedmetadata", onLoaded);
+  node.addEventListener("seeked", onSeeked);
+  node.addEventListener("ended", onEnded);
+  if (node.readyState >= 1) onLoaded();
+
+  return {
+    destroy() {
+      node.removeEventListener("loadedmetadata", onLoaded);
+      node.removeEventListener("seeked", onSeeked);
+      node.removeEventListener("ended", onEnded);
+    },
+  };
+}
+
+/** @param {number} photoCount */
+function gridFillersForSection(photoCount) {
+  const cols = gridCols;
+  return (cols - (photoCount % cols)) % cols;
+}
+
+/** @param {MediaQueryList | undefined} mq */
+function syncGridLayout(mq) {
   if (!browser) return;
-  localStorage.setItem(LOOK_KEY, next);
+  const desktop = mq?.matches ?? window.matchMedia(GRID_DESKTOP_MQ).matches;
+  gridCols = desktop ? 4 : 2;
 }
 
 onMount(() => {
   document.documentElement.classList.add("is-galeria-fw26");
 
-  const fromUrl = new URLSearchParams(window.location.search).get("look");
-  const saved = localStorage.getItem(LOOK_KEY);
-  if (fromUrl === "archive" || fromUrl === "isla") {
-    look = fromUrl;
-  } else if (saved === "archive" || saved === "isla") {
-    look = saved;
-  }
-
   reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  const gridMq = window.matchMedia(GRID_DESKTOP_MQ);
+  syncGridLayout(gridMq);
+  gridMq.addEventListener("change", syncGridLayout);
+
   return () => {
+    gridMq.removeEventListener("change", syncGridLayout);
     document.documentElement.classList.remove("is-galeria-fw26");
   };
 });
 
-let viewerNavDir = 0;
 /** @type {boolean | null} */
 let reduceMotion = null;
+/** @type {Record<string, boolean>} */
+let revealed = {};
+/** @type {Swiper | null} */
+let swiper = null;
+/** @type {HTMLElement | undefined} */
+let swiperEl;
+/** @type {HTMLElement | undefined} */
+let viewerEl;
+/** @type {HTMLElement | undefined} */
+let viewerCloseEl;
+/** @type {HTMLElement | null} */
+let viewerTriggerEl = null;
 
-/** @returns {number} */
-function viewerSlideDistance() {
-  if (!browser) return 96;
-  return Math.min(window.innerWidth * 0.28, 152);
+/** @param {string} key */
+function markRevealed(key) {
+  if (revealed[key]) return;
+  revealed = { ...revealed, [key]: true };
 }
 
-function openViewer(sectionIndex, photoIndex) {
-  viewerSectionIndex = sectionIndex;
-  viewerPhotoIndex = photoIndex;
-  viewerNavDir = 0;
-  viewerDragX = 0;
+/**
+ * Blur placeholder stays until the tile is on screen and the sharp img decoded.
+ * @param {HTMLElement} node
+ * @param {string} key
+ */
+function blurReveal(node, key) {
+  /** @type {IntersectionObserver | undefined} */
+  let io;
+  let inView = false;
+  const sharp = node.querySelector(".galeria-grid__img");
+
+  function tryReveal() {
+    if (reduceMotion) {
+      markRevealed(key);
+      return;
+    }
+    if (!inView) return;
+    if (
+      sharp instanceof HTMLImageElement &&
+      !(sharp.complete && sharp.naturalWidth > 0)
+    ) {
+      return;
+    }
+    markRevealed(key);
+  }
+
+  function onLoad() {
+    tryReveal();
+  }
+
+  if (sharp instanceof HTMLImageElement) {
+    sharp.addEventListener("load", onLoad);
+    sharp.addEventListener("error", onLoad);
+  }
+
+  if (typeof IntersectionObserver === "undefined") {
+    inView = true;
+    tryReveal();
+  } else {
+    io = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        inView = true;
+        if (io) io.disconnect();
+        tryReveal();
+      },
+      { root: null, rootMargin: "0px 0px -8% 0px", threshold: 0.18 },
+    );
+    io.observe(node);
+  }
+
+  return {
+    destroy() {
+      if (sharp instanceof HTMLImageElement) {
+        sharp.removeEventListener("load", onLoad);
+        sharp.removeEventListener("error", onLoad);
+      }
+      if (io) io.disconnect();
+    },
+  };
+}
+
+/** @param {number} sectionIndex @param {number} photoIndex */
+function flatIndexFor(sectionIndex, photoIndex) {
+  return VIEWER_SLIDES.findIndex(
+    (slide) =>
+      slide.type === "photo" &&
+      slide.sectionIndex === sectionIndex &&
+      slide.photoIndex === photoIndex,
+  );
+}
+
+/** @param {number} index */
+function syncViewerFromFlat(index) {
+  if (!VIEWER_SLIDES[index]) return;
+  viewerFlatIndex = index;
+}
+
+function destroySwiper() {
+  if (!swiper) return;
+  swiper.destroy(true, true);
+  swiper = null;
+}
+
+function initSwiper(startIndex) {
+  if (!browser || !swiperEl) return;
+  destroySwiper();
+  const Ctor = /** @type {any} */ (Swiper).default || Swiper;
+  try {
+  swiper = new Ctor(swiperEl, {
+    slidesPerView: 1,
+    spaceBetween: 0,
+    speed: reduceMotion ? 0 : 720,
+    initialSlide: startIndex,
+    grabCursor: true,
+    resistanceRatio: 0.62,
+    threshold: 8,
+    followFinger: true,
+    longSwipesRatio: 0.18,
+    longSwipesMs: 280,
+    shortSwipes: true,
+    watchOverflow: true,
+    observer: true,
+    observeParents: true,
+    on: {
+      slideChange(sw) {
+        syncViewerFromFlat(sw.activeIndex);
+      },
+    },
+  });
+  } catch (err) {
+    console.error("galeria viewer swiper failed", err);
+  }
+}
+
+/** @param {number} sectionIndex @param {number} photoIndex */
+async function openViewer(sectionIndex, photoIndex) {
+  const index = flatIndexFor(sectionIndex, photoIndex);
+  syncViewerFromFlat(index < 0 ? 0 : index);
   viewerOpen = true;
   if (browser) {
+    viewerTriggerEl =
+      document.activeElement instanceof HTMLElement
+        ? document.activeElement
+        : null;
     document.body.style.overflow = "hidden";
+    await tick();
+    if (!swiperEl) await tick();
+    initSwiper(viewerFlatIndex);
+    if (viewerEl && viewerCloseEl) {
+      try {
+        trapFocus(viewerEl, viewerCloseEl);
+      } catch {
+        viewerCloseEl.focus();
+      }
+    }
   }
 }
 
 function closeViewer() {
+  destroySwiper();
   viewerOpen = false;
   if (browser) {
     document.body.style.overflow = "";
-  }
-}
-
-function goPrev() {
-  if (viewerPhotoIndex > 0) {
-    viewerPhotoIndex -= 1;
-    return;
-  }
-  if (viewerSectionIndex > 0) {
-    viewerSectionIndex -= 1;
-    viewerPhotoIndex =
-      GALERIA_SECTIONS[viewerSectionIndex].photos.length - 1;
-  }
-}
-
-function goNext() {
-  if (viewerPhotoIndex < viewerPhotos.length - 1) {
-    viewerPhotoIndex += 1;
-    return;
-  }
-  if (viewerSectionIndex < GALERIA_SECTIONS.length - 1) {
-    viewerSectionIndex += 1;
-    viewerPhotoIndex = 0;
+    removeTrapFocus(viewerTriggerEl);
+    viewerTriggerEl = null;
   }
 }
 
 /** @param {-1 | 1} direction */
 function navigateViewer(direction) {
-  if (direction < 0 && !canGoPrev) return;
-  if (direction > 0 && !canGoNext) return;
-  viewerNavDir = direction;
-  if (direction < 0) goPrev();
-  else goNext();
+  if (!swiper) return;
+  if (direction < 0) swiper.slidePrev();
+  else swiper.slideNext();
 }
 
+/** @param {KeyboardEvent} event */
 function handleKeydown(event) {
   if (!viewerOpen) return;
 
   if (event.key === "Escape") {
     closeViewer();
-  } else if (event.key === "ArrowLeft" && canGoPrev) {
+  } else if (event.key === "ArrowLeft") {
     navigateViewer(-1);
-  } else if (event.key === "ArrowRight" && canGoNext) {
+  } else if (event.key === "ArrowRight") {
     navigateViewer(1);
   }
 }
 
-const VIEWER_SWIPE_MIN_PX = 48;
-const VIEWER_SWIPE_AXIS_LOCK_PX = 10;
-
-let viewerTouchStartX = 0;
-let viewerTouchStartY = 0;
-let viewerTouchActive = false;
-let viewerSwipeLocked = false;
-let viewerDragging = false;
-let viewerDragX = 0;
-let viewerStageCommit = false;
-let viewerStageSnapBack = false;
-
-function resetViewerTouch() {
-  viewerTouchActive = false;
-  viewerSwipeLocked = false;
-  viewerDragging = false;
-  viewerStageCommit = false;
-  viewerStageSnapBack = false;
-  viewerDragX = 0;
-}
-
-/** @param {TouchEvent} event */
-function handleViewerTouchStart(event) {
-  if (event.touches.length !== 1) return;
-  viewerTouchStartX = event.touches[0].clientX;
-  viewerTouchStartY = event.touches[0].clientY;
-  viewerTouchActive = true;
-  viewerSwipeLocked = false;
-  viewerDragging = false;
-  viewerDragX = 0;
-}
-
-/** @param {number} dx */
-function applyViewerDrag(dx) {
-  if (dx > 0 && !canGoPrev) {
-    viewerDragX = dx * 0.18;
-    return;
+/** @param {HTMLElement} node @param {boolean} on */
+function pageInert(node, on) {
+  function apply(value) {
+    if (value) node.setAttribute("inert", "");
+    else node.removeAttribute("inert");
   }
-  if (dx < 0 && !canGoNext) {
-    viewerDragX = dx * 0.18;
-    return;
-  }
-  viewerDragX = dx;
-}
-
-/** @param {TouchEvent} event */
-function handleViewerTouchMove(event) {
-  if (!viewerTouchActive || event.touches.length !== 1) return;
-
-  const touch = event.touches[0];
-  const dx = touch.clientX - viewerTouchStartX;
-  const dy = touch.clientY - viewerTouchStartY;
-
-  if (!viewerSwipeLocked) {
-    if (
-      Math.abs(dx) < VIEWER_SWIPE_AXIS_LOCK_PX &&
-      Math.abs(dy) < VIEWER_SWIPE_AXIS_LOCK_PX
-    ) {
-      return;
-    }
-    if (Math.abs(dy) > Math.abs(dx)) {
-      resetViewerTouch();
-      return;
-    }
-    viewerSwipeLocked = true;
-    viewerDragging = true;
-  }
-
-  event.preventDefault();
-  applyViewerDrag(dx);
-}
-
-/** @param {TouchEvent} event */
-function handleViewerTouchEnd(event) {
-  if (!viewerTouchActive) return;
-
-  const touch = event.changedTouches[0];
-  const dx = viewerDragging
-    ? viewerDragX
-    : touch
-      ? touch.clientX - viewerTouchStartX
-      : 0;
-  const dy = touch ? touch.clientY - viewerTouchStartY : 0;
-
-  const wasDragging = viewerDragging;
-  viewerTouchActive = false;
-  viewerSwipeLocked = false;
-  viewerDragging = false;
-
-  const horizontal =
-    wasDragging || (touch && Math.abs(dy) <= Math.abs(dx));
-  const shouldNavigate =
-    horizontal && Math.abs(dx) >= VIEWER_SWIPE_MIN_PX;
-
-  if (!shouldNavigate) {
-    if (wasDragging && Math.abs(dx) > 2) {
-      viewerStageSnapBack = true;
-      viewerDragX = 0;
-      window.setTimeout(() => {
-        viewerStageSnapBack = false;
-      }, 200);
-    } else {
-      viewerDragX = 0;
-    }
-    return;
-  }
-
-  viewerStageCommit = true;
-  viewerDragX = 0;
-  if (dx > 0) {
-    navigateViewer(-1);
-  } else {
-    navigateViewer(1);
-  }
-  requestAnimationFrame(() => {
-    viewerStageCommit = false;
-  });
+  apply(on);
+  return {
+    update: apply,
+    destroy() {
+      node.removeAttribute("inert");
+    },
+  };
 }
 
 onDestroy(() => {
+  destroySwiper();
   if (!browser) return;
 
+  removeTrapFocus();
   document.body.style.overflow = "";
   document.documentElement.classList.remove("is-galeria-fw26");
 });
@@ -265,35 +369,50 @@ onDestroy(() => {
 
 <svelte:window on:keydown={handleKeydown} />
 
-<div class="galeria-page" class:galeria-page--archive={look === "archive"}>
+<div class="galeria-page galeria-page--archive" use:pageInert={viewerOpen}>
   <div class="galeria-page__bg" aria-hidden="true"></div>
 
   <header class="galeria-page__header">
-    <div class="galeria-look" role="group" aria-label="Diseño de la galería">
-      <button
-        type="button"
-        class="galeria-look__btn"
-        class:is-active={look === "isla"}
-        aria-pressed={look === "isla"}
-        on:click={() => setLook("isla")}
-      >
-        Show
-      </button>
-      <button
-        type="button"
-        class="galeria-look__btn"
-        class:is-active={look === "archive"}
-        aria-pressed={look === "archive"}
-        on:click={() => setLook("archive")}
-      >
-        Archive
-      </button>
+    <div class="galeria-page__hero">
+      {#if reduceMotion}
+        <img
+          class="galeria-page__hero-media"
+          src={GALERIA_HERO.poster}
+          alt={GALERIA_HERO.alt}
+          width={GALERIA_HERO.width}
+          height={GALERIA_HERO.height}
+          decoding="async"
+          fetchpriority="high"
+        />
+      {:else}
+        <video
+          class="galeria-page__hero-media"
+          class:galeria-page__hero-media--ready={heroVideoReady}
+          src="{GALERIA_HERO.src}#t={HERO_VIDEO_START}"
+          width={GALERIA_HERO.width}
+          height={GALERIA_HERO.height}
+          muted
+          playsinline
+          preload="auto"
+          disablepictureinpicture
+          aria-label={GALERIA_HERO.alt}
+          use:heroLoopFrom={HERO_VIDEO_START}
+        ></video>
+      {/if}
     </div>
-    <h1 class="galeria-page__title">La Isla FW26</h1>
-    <a class="galeria-page__home-link" href="/">Inicio</a>
+    <div class="galeria-page__header-inner">
+      <a class="galeria-page__home-link" href="/">Inicio</a>
+      <h1 class="galeria-page__title">La Isla FW26</h1>
+      <p class="galeria-page__credit">
+        {#if GALERIA_PHOTOGRAPHER}
+          <span class="galeria-page__credit-label">Foto</span>
+          {GALERIA_PHOTOGRAPHER}
+        {/if}
+      </p>
+    </div>
   </header>
 
-  <main class="galeria-page__main">
+  <div class="galeria-page__main">
     <div class="galeria-grid">
       {#each GALERIA_SECTIONS as section, sectionIndex}
         {@const ig = instagramAnchorProps(section.instagram)}
@@ -305,131 +424,175 @@ onDestroy(() => {
             rel={ig.rel}
             aria-label="{section.name} en Instagram"
           >
-            {#if look === "archive"}
-              <span class="galeria-grid__index" aria-hidden="true">
-                {String(sectionIndex + 1).padStart(2, "0")}
-              </span>
-            {/if}
+            <span class="galeria-grid__index" aria-hidden="true">
+              {String(sectionIndex + 1).padStart(2, "0")}
+            </span>
             {section.name}
           </a>
         </h2>
         {#each section.photos as photo, photoIndex}
+          {@const revealKey = `${section.id}-${photoIndex}`}
           <button
             type="button"
             class="galeria-grid__tile"
+            aria-label="Look {photoIndex + 1}, {section.name}"
             on:click={() => openViewer(sectionIndex, photoIndex)}
-            on:keydown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                openViewer(sectionIndex, photoIndex);
-              }
-            }}
           >
-            <img
-              class="galeria-grid__img"
-              src={photo.src}
-              alt={photo.alt}
-              width="2195"
-              height="3072"
-              loading={sectionIndex === 0 && photoIndex < 3 ? "eager" : "lazy"}
-              decoding="async"
-              draggable="false"
-            />
+            <span
+              class="galeria-grid__media"
+              class:galeria-grid__media--ready={revealed[revealKey] || reduceMotion}
+              use:blurReveal={revealKey}
+            >
+              <img
+                class="galeria-grid__img"
+                src={photo.src}
+                alt=""
+                width="2195"
+                height="3072"
+                loading={sectionIndex === 0 && photoIndex < 3 ? "eager" : "lazy"}
+                decoding="async"
+                draggable="false"
+              />
+              <img
+                class="galeria-grid__placeholder"
+                src={photo.src}
+                alt=""
+                width="2195"
+                height="3072"
+                loading={sectionIndex === 0 && photoIndex < 3 ? "eager" : "lazy"}
+                decoding="async"
+                draggable="false"
+                aria-hidden="true"
+              />
+            </span>
+            <span class="galeria-grid__tile-caption" aria-hidden="true">
+              Look #{photoIndex + 1}
+              <span class="galeria-grid__tile-caption-designer">{section.name}</span>
+            </span>
           </button>
+        {/each}
+        {#each { length: gridFillersForSection(section.photos.length) } as _}
+          <div class="galeria-grid__filler" aria-hidden="true"></div>
         {/each}
       {/each}
     </div>
-  </main>
+  </div>
+
+  <footer class="galeria-page__footer">
+    <div class="galeria-page__footer-inner">
+      <p class="galeria-page__footer-line">La Isla 2026</p>
+      <p class="galeria-page__footer-line">
+        Parguera Plaza Hotel - Lajas, PR
+      </p>
+    </div>
+  </footer>
 </div>
 
-{#if viewerOpen && viewerPhoto}
+{#if viewerOpen && viewerSlide}
   <div
     class="galeria-viewer"
+    bind:this={viewerEl}
     role="dialog"
     aria-modal="true"
-    aria-label="Foto ampliada"
-    on:touchstart={handleViewerTouchStart}
-    on:touchmove|nonpassive={handleViewerTouchMove}
-    on:touchend={handleViewerTouchEnd}
-    on:touchcancel={resetViewerTouch}
+    aria-labelledby="galeria-viewer-title"
   >
+    <h2 id="galeria-viewer-title" class="galeria-viewer__title">
+      {#if viewerSlide.type === "break"}
+        {viewerSlide.name}
+      {:else}
+        {viewerSlide.alt} — look {viewerSlide.photoIndex + 1}
+      {/if}
+    </h2>
+    <p class="galeria-viewer__status" aria-live="polite" aria-atomic="true">
+      {#if viewerSlide.type === "break"}
+        {viewerSlide.name}
+      {:else}
+        Look {viewerSlide.photoIndex + 1} de {VIEWER_PHOTO_COUNT}, {GALERIA_SECTIONS[viewerSlide.sectionIndex].name}
+      {/if}
+    </p>
     <button
       type="button"
       class="galeria-viewer__backdrop"
-      aria-label="Cerrar"
+      aria-label="Cerrar visor"
       on:click={closeViewer}
     />
 
     <div class="galeria-viewer__frame">
       <div
-        class="galeria-viewer__stage"
-        class:galeria-viewer__stage--dragging={viewerDragging}
-        class:galeria-viewer__stage--commit={viewerStageCommit}
-        class:galeria-viewer__stage--snap-back={viewerStageSnapBack}
-        style:transform={viewerDragX ? `translateX(${viewerDragX}px)` : undefined}
+        class="swiper galeria-viewer__swiper"
+        bind:this={swiperEl}
       >
-        {#key `${viewerSectionIndex}-${viewerPhotoIndex}`}
-          <img
-            class="galeria-viewer__img"
-            src={viewerPhoto.src}
-            alt={viewerPhoto.alt}
-            width="2195"
-            height="3072"
-            decoding="async"
-            draggable="false"
-            in:fly={
-              reduceMotion
-                ? { duration: 0 }
-                : {
-                    x: viewerSlideDistance() * viewerNavDir,
-                    duration: 210,
-                    easing: quartOut,
-                  }
-            }
-            out:fly={
-              reduceMotion
-                ? { duration: 0 }
-                : {
-                    x: -viewerSlideDistance() * viewerNavDir,
-                    duration: 190,
-                    easing: quartOut,
-                  }
-            }
-          />
-        {/key}
+        <div class="swiper-wrapper">
+          {#each VIEWER_SLIDES as slide, slideIndex (slide.key)}
+            <div
+              class="swiper-slide galeria-viewer__slide"
+              aria-hidden={slideIndex === viewerFlatIndex ? undefined : true}
+            >
+              {#if slide.type === "break"}
+                <div class="galeria-viewer__break" aria-hidden="true">
+                  <p class="galeria-viewer__break-name">{slide.name}</p>
+                </div>
+              {:else}
+                <img
+                  class="galeria-viewer__img"
+                  src={slide.src}
+                  alt={slide.alt}
+                  width="2195"
+                  height="3072"
+                  decoding="async"
+                  draggable="false"
+                />
+              {/if}
+            </div>
+          {/each}
+        </div>
       </div>
     </div>
 
     <button
       type="button"
       class="galeria-viewer__close"
-      aria-label="Cerrar"
+      bind:this={viewerCloseEl}
+      aria-label="Cerrar visor"
       on:click={closeViewer}
     >
-      <span aria-hidden="true">×</span>
+      <svg
+        class="galeria-viewer__close-icon"
+        viewBox="0 0 16 16"
+        aria-hidden="true"
+        focusable="false"
+      >
+        <path
+          d="M2 2 L14 14 M14 2 L2 14"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1"
+          stroke-linecap="square"
+        />
+      </svg>
     </button>
 
-    {#if canGoPrev}
-      <button
-        type="button"
-        class="galeria-viewer__nav galeria-viewer__nav--prev"
-        aria-label="Foto anterior"
-        on:click={() => navigateViewer(-1)}
-      >
-        <span class="galeria-viewer__chev galeria-viewer__chev--left" aria-hidden="true" />
-      </button>
-    {/if}
+    <button
+      type="button"
+      class="galeria-viewer__nav galeria-viewer__nav--prev"
+      aria-label="Foto anterior"
+      class:galeria-viewer__nav--hidden={!canGoPrev}
+      disabled={!canGoPrev}
+      on:click={() => navigateViewer(-1)}
+    >
+      <span class="galeria-viewer__chev galeria-viewer__chev--left" aria-hidden="true" />
+    </button>
 
-    {#if canGoNext}
-      <button
-        type="button"
-        class="galeria-viewer__nav galeria-viewer__nav--next"
-        aria-label="Foto siguiente"
-        on:click={() => navigateViewer(1)}
-      >
-        <span class="galeria-viewer__chev galeria-viewer__chev--right" aria-hidden="true" />
-      </button>
-    {/if}
+    <button
+      type="button"
+      class="galeria-viewer__nav galeria-viewer__nav--next"
+      aria-label="Foto siguiente"
+      class:galeria-viewer__nav--hidden={!canGoNext}
+      disabled={!canGoNext}
+      on:click={() => navigateViewer(1)}
+    >
+      <span class="galeria-viewer__chev galeria-viewer__chev--right" aria-hidden="true" />
+    </button>
   </div>
 {/if}
 
@@ -437,18 +600,19 @@ onDestroy(() => {
 :global(html.is-galeria-fw26),
 :global(html.is-galeria-fw26 body),
 :global(html.is-galeria-fw26 main) {
-  background-color: #0c0c0c;
+  background-color: #0c0c0c; /* matches --galeria-bg */
 }
 
 .galeria-page {
+  --galeria-bg: #0c0c0c;
+  --galeria-grid-bg: rgba(0, 0, 0, 0.5);
   --galeria-ink: #ffffff;
   position: relative;
   z-index: 0;
   min-height: 100vh;
   min-height: 100dvh;
   box-sizing: border-box;
-  padding-bottom: env(safe-area-inset-bottom, 0px);
-  background: transparent;
+  background: var(--galeria-bg);
   color: var(--galeria-ink);
 }
 
@@ -464,11 +628,8 @@ onDestroy(() => {
   max-height: 100lvh;
   z-index: 0;
   pointer-events: none;
-  background-color: #0c0c0c;
-  background-image: url("/show-bg-fw26-mobile.jpg");
-  background-repeat: no-repeat;
-  background-size: cover;
-  background-position: center center;
+  background-color: var(--galeria-bg);
+  background-image: none;
   transform: translate3d(0, 0, 0);
   will-change: transform;
 }
@@ -476,54 +637,55 @@ onDestroy(() => {
 .galeria-page__header {
   position: relative;
   z-index: 1;
-  display: flex;
-  flex-direction: column;
+  width: 100%;
+  box-sizing: border-box;
+  background-color: var(--galeria-bg);
+  padding: 0;
+}
+
+.galeria-page__hero {
+  display: block;
+  width: 100%;
+  line-height: 0;
+  box-sizing: border-box;
+  background-color: #1a1410;
+  border: 4px solid #000000;
+}
+
+.galeria-page__hero-media {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  object-position: center 42%;
+  opacity: 0;
+}
+
+.galeria-page__hero-media.galeria-page__hero-media--ready {
+  opacity: 1;
+}
+
+.galeria-page__header-inner {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   align-items: center;
-  gap: 0.75rem;
-  padding: calc(1.25rem + env(safe-area-inset-top, 0px)) 1.25rem 1.35rem;
-  text-align: center;
-}
-
-.galeria-look {
-  display: flex;
-  align-items: center;
-  gap: 0.35rem;
-  margin: 0;
-  padding: 0.2rem;
-  border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(12, 12, 12, 0.35);
-}
-
-.galeria-look__btn {
-  margin: 0;
-  padding: 0.28rem 0.55rem;
-  border: none;
-  background: transparent;
-  color: rgba(255, 255, 255, 0.72);
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 0.68rem;
-  letter-spacing: 0.12em;
-  line-height: 1.2;
-  text-transform: uppercase;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.galeria-look__btn.is-active {
-  background: #ffffff;
-  color: #111111;
-}
-
-.galeria-look__btn:focus-visible {
-  outline: 1px solid #ffffff;
-  outline-offset: 2px;
-}
-
-@media screen and (max-width: 767px) {
-  .galeria-look__btn {
-    font-size: 0.78rem;
-    padding: 0.32rem 0.62rem;
-  }
+  column-gap: 0.75rem;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: calc(1.25rem + env(safe-area-inset-top, 0px)) 1.25rem 2.4rem;
+  background: linear-gradient(
+    to bottom,
+    rgba(12, 12, 12, 0.72) 0%,
+    rgba(12, 12, 12, 0.28) 55%,
+    rgba(12, 12, 12, 0) 100%
+  );
 }
 
 .galeria-page__home-link {
@@ -537,11 +699,16 @@ onDestroy(() => {
   transition: opacity 0.22s ease, color 0.22s ease;
 }
 
-.galeria-page__home-link:hover,
-.galeria-page__home-link:focus-visible {
+.galeria-page__home-link:hover {
   opacity: 1;
   color: #c8c8c8;
-  outline: none;
+}
+
+.galeria-page__home-link:focus-visible {
+  opacity: 1;
+  color: #ffffff;
+  outline: 2px solid #ffffff;
+  outline-offset: 3px;
 }
 
 .galeria-page__title {
@@ -552,6 +719,31 @@ onDestroy(() => {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   margin: 0;
+  justify-self: center;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.galeria-page__credit {
+  justify-self: end;
+  margin: 0;
+  min-width: 0;
+  font-family: var(--font-isla-00260);
+  font-size: clamp(0.68rem, 2vw, 0.78rem);
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: right;
+  color: var(--galeria-ink);
+  opacity: 0.75;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.galeria-page__credit-label {
+  margin-right: 0.45em;
+  opacity: 0.55;
 }
 
 .galeria-page__main {
@@ -571,7 +763,7 @@ onDestroy(() => {
   margin: 0;
   padding: 0;
   list-style: none;
-  background-color: transparent;
+  background-color: var(--galeria-grid-bg);
   border: none;
   box-sizing: border-box;
 }
@@ -593,7 +785,7 @@ onDestroy(() => {
   text-transform: uppercase;
   text-align: center;
   color: #000000;
-  background-color: rgba(235, 230, 220, 0.92);
+  background-color: #ffffff;
 }
 
 /* Mobile: framed labels (like desktop tile rhythm) but ~84% height — full photo ratio felt oversized in 2-col. */
@@ -624,49 +816,140 @@ onDestroy(() => {
   transition: color 0.22s ease, background-color 0.22s ease;
 }
 
-.galeria-grid__label-link:hover,
+.galeria-grid__label-link:hover {
+  color: #ffffff;
+  background-color: rgba(14, 12, 10, 0.88);
+}
+
 .galeria-grid__label-link:focus-visible {
   color: #ffffff;
   background-color: rgba(14, 12, 10, 0.88);
-  outline: none;
+  outline: 2px solid #ffffff;
+  outline-offset: -2px;
 }
 
 .galeria-grid__tile {
+  position: relative;
   display: block;
   width: 100%;
   margin: 0;
   padding: 0;
   border: none;
-  background-color: #ebe6dc;
+  background-color: #ffffff;
   cursor: pointer;
   line-height: 0;
   overflow: hidden;
+  isolation: isolate;
+  contain: paint;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
 .galeria-grid__tile:focus-visible {
-  outline: 2px solid rgba(0, 0, 0, 0.45);
-  outline-offset: -2px;
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
-.galeria-grid__img {
+.galeria-grid__media {
+  position: relative;
+  display: block;
+  width: 100%;
+  overflow: hidden;
+  aspect-ratio: 2195 / 3072;
+  line-height: 0;
+}
+
+.galeria-grid__img,
+.galeria-grid__placeholder {
   display: block;
   width: 100%;
   height: auto;
   aspect-ratio: 2195 / 3072;
   object-fit: cover;
   object-position: center top;
-  transition: opacity 0.22s ease;
   user-select: none;
   -webkit-user-drag: none;
   pointer-events: none;
 }
 
-@media (hover: hover) and (pointer: fine) {
-  .galeria-grid__tile:hover .galeria-grid__img {
-    opacity: 0.92;
+.galeria-grid__placeholder {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  filter: blur(17.6px) saturate(1.12) brightness(1.04);
+  transform: scale(1.14);
+  transform-origin: center center;
+  opacity: 1;
+  transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.galeria-grid__media--ready .galeria-grid__placeholder {
+  opacity: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .galeria-grid__placeholder {
+    filter: none;
+    transform: none;
+    opacity: 0;
+    transition: none;
   }
+}
+
+.galeria-grid__filler {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  background-color: var(--galeria-grid-bg);
+  aspect-ratio: 2195 / 3072;
+  box-sizing: border-box;
+}
+
+.galeria-grid__tile-caption {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.12rem;
+  margin: 0;
+  padding: 0.45rem 0.5rem 0.5rem;
+  box-sizing: border-box;
+  color: #ffffff;
+  font-size: clamp(0.68rem, 2.1vw, 0.78rem);
+  font-weight: normal;
+  line-height: 1.25;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: left;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.22s ease;
+}
+
+.galeria-grid__tile-caption-designer {
+  display: block;
+  font-size: clamp(0.62rem, 1.95vw, 0.72rem);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .galeria-grid__tile:hover .galeria-grid__tile-caption,
+  .galeria-grid__tile:focus-visible .galeria-grid__tile-caption {
+    opacity: 0.8;
+  }
+}
+
+.galeria-page--archive .galeria-grid__tile-caption,
+.galeria-page--archive .galeria-grid__tile-caption-designer {
+  font-family: var(--galeria-mono);
 }
 
 /* Archive: mono index, thin captions, no name cards */
@@ -676,27 +959,65 @@ onDestroy(() => {
 }
 
 .galeria-page--archive .galeria-page__header {
-  align-items: flex-start;
-  gap: 0.45rem;
+  padding-bottom: 0;
+}
+
+.galeria-page__footer {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  box-sizing: border-box;
+  background-color: var(--galeria-bg);
+  padding: 0.85rem 1.25rem calc(1.25rem + env(safe-area-inset-bottom, 0px));
+}
+
+.galeria-page__footer-inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: center;
+  column-gap: 0.75rem;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+}
+
+.galeria-page__footer-line {
+  margin: 0;
+  min-width: 0;
+  font-family: var(--font-isla-00260);
+  font-size: clamp(0.78rem, 2.8vw, 0.88rem);
+  line-height: 1.3;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  color: var(--galeria-ink);
+  opacity: 0.75;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.galeria-page__footer-line:first-child {
+  justify-self: start;
   text-align: left;
-  padding-bottom: 0.85rem;
+}
+
+.galeria-page__footer-line:last-child {
+  justify-self: end;
+  text-align: right;
 }
 
 .galeria-page--archive .galeria-page__title,
-.galeria-page--archive .galeria-page__home-link {
+.galeria-page--archive .galeria-page__home-link,
+.galeria-page--archive .galeria-page__credit,
+.galeria-page--archive .galeria-page__footer-line {
   font-family: var(--galeria-mono);
   font-weight: 400;
+  font-size: clamp(0.72rem, 2.1vw, 0.85rem);
+  line-height: 1.3;
   letter-spacing: 0.06em;
 }
 
-.galeria-page--archive .galeria-page__title {
-  font-size: clamp(0.82rem, 2.4vw, 0.95rem);
-  line-height: 1.3;
-}
-
 .galeria-page--archive .galeria-page__home-link {
-  font-size: 0.68rem;
-  letter-spacing: 0.08em;
   opacity: 0.7;
 }
 
@@ -707,7 +1028,7 @@ onDestroy(() => {
   min-height: 0;
   margin: 0;
   padding: 0.7rem 0.65rem 0.35rem;
-  background: transparent;
+  background: var(--galeria-bg);
   color: #ffffff;
   font-family: var(--galeria-mono);
   font-size: clamp(0.68rem, 2.1vw, 0.78rem);
@@ -727,7 +1048,7 @@ onDestroy(() => {
   margin: 0;
   padding: 0;
   color: inherit;
-  background: transparent;
+  background: var(--galeria-bg);
 }
 
 .galeria-page--archive .galeria-grid__label-link:hover,
@@ -743,10 +1064,6 @@ onDestroy(() => {
 }
 
 @media screen and (min-width: 768px) {
-  .galeria-page__bg {
-    background-image: url("/show-bg-fw26.jpg");
-  }
-
   .galeria-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -770,7 +1087,19 @@ onDestroy(() => {
   border: none;
   overflow: hidden;
   box-sizing: border-box;
-  touch-action: pan-y pinch-zoom;
+}
+
+.galeria-viewer__title,
+.galeria-viewer__status {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .galeria-viewer__backdrop {
@@ -789,48 +1118,46 @@ onDestroy(() => {
   inset: 0;
   z-index: 1;
   display: flex;
-  align-items: center;
-  justify-content: center;
-  overflow-x: clip;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px)
-    env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+  align-items: stretch;
+  justify-content: stretch;
+  overflow: hidden;
+  padding: calc(2.85rem + env(safe-area-inset-top, 0px)) 1.15rem
+    calc(2.85rem + env(safe-area-inset-bottom, 0px));
   box-sizing: border-box;
-  pointer-events: none;
 }
 
-.galeria-viewer__stage {
-  position: relative;
+.galeria-viewer__swiper {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+}
+
+.galeria-viewer :global(.swiper-wrapper) {
+  height: 100%;
+  transition-timing-function: cubic-bezier(0.22, 1.15, 0.32, 1) !important;
+}
+
+.galeria-viewer :global(.swiper-slide) {
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-shrink: 0;
   width: 100%;
-  min-height: min(100%, 100dvh);
-  margin: auto;
-  pointer-events: auto;
-  transition: none;
-}
-
-.galeria-viewer__stage--dragging,
-.galeria-viewer__stage--commit {
-  transition: none;
-}
-
-.galeria-viewer__stage--snap-back {
-  transition: transform 0.18s ease-out;
+  height: 100%;
+  box-sizing: border-box;
 }
 
 .galeria-viewer__img {
   position: relative;
   z-index: 1;
   display: block;
-  flex-shrink: 0;
+  flex-shrink: 1;
   width: auto !important;
   height: auto !important;
-  max-width: 100vw !important;
-  max-height: 100dvh !important;
+  max-width: min(100%, calc(100vw - 2.3rem)) !important;
+  max-height: calc(
+    100dvh - 5.7rem - env(safe-area-inset-top, 0px) -
+      env(safe-area-inset-bottom, 0px)
+  ) !important;
   min-width: 1px;
   min-height: 1px;
   margin: auto;
@@ -839,6 +1166,42 @@ onDestroy(() => {
   user-select: none;
   -webkit-user-drag: none;
   pointer-events: auto;
+}
+
+.galeria-viewer__break {
+  --galeria-viewer-photo-max-h: calc(
+    100dvh - 5.7rem - env(safe-area-inset-top, 0px) -
+      env(safe-area-inset-bottom, 0px)
+  );
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 1;
+  box-sizing: border-box;
+  width: min(100%, calc(var(--galeria-viewer-photo-max-h) * 2195 / 3072));
+  max-width: min(100%, calc(100vw - 2.3rem));
+  aspect-ratio: 2195 / 3072;
+  height: auto;
+  max-height: var(--galeria-viewer-photo-max-h);
+  margin: auto;
+  padding: 1.25rem;
+  background: none;
+  pointer-events: none;
+}
+
+.galeria-viewer__break-name {
+  margin: 0;
+  color: #ffffff;
+  font-family: ui-monospace, "SF Mono", "SFMono-Regular", Menlo, Consolas,
+    monospace;
+  font-size: clamp(0.68rem, 2.1vw, 0.78rem);
+  font-weight: 400;
+  line-height: 1.35;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  text-align: center;
 }
 
 .galeria-viewer__close {
@@ -857,16 +1220,30 @@ onDestroy(() => {
   border: none;
   background: transparent;
   color: #ffffff;
-  font-size: 2.05rem;
-  line-height: 1;
+  font-size: 0;
+  line-height: 0;
   cursor: pointer;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
   transition: color 0.2s ease, opacity 0.2s ease;
 }
 
+.galeria-viewer__close-icon {
+  display: block;
+  width: 1.12rem;
+  height: 1.12rem;
+  image-rendering: pixelated;
+  image-rendering: -moz-crisp-edges;
+  shape-rendering: crispEdges;
+}
+
 .galeria-viewer__close:focus {
   outline: none;
+}
+
+.galeria-viewer__close:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
 }
 
 .galeria-viewer__nav {
@@ -893,12 +1270,23 @@ onDestroy(() => {
   outline: none;
 }
 
+.galeria-viewer__nav:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
 .galeria-viewer__nav--prev {
   left: max(0.35rem, env(safe-area-inset-left, 0px));
 }
 
 .galeria-viewer__nav--next {
   right: max(0.35rem, env(safe-area-inset-right, 0px));
+}
+
+.galeria-viewer__nav--hidden,
+.galeria-viewer :global(.swiper-button-disabled) {
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .galeria-viewer__chev {
@@ -925,7 +1313,11 @@ onDestroy(() => {
   .galeria-viewer__close:focus-visible {
     color: #000000;
     background: #ffffff;
-    outline: none;
+  }
+
+  .galeria-viewer__close:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
   }
 
   .galeria-viewer__nav:hover .galeria-viewer__chev,
@@ -936,7 +1328,11 @@ onDestroy(() => {
   .galeria-viewer__nav:hover,
   .galeria-viewer__nav:focus-visible {
     background: #ffffff;
-    outline: none;
+  }
+
+  .galeria-viewer__nav:focus-visible {
+    outline: 2px solid #ffffff;
+    outline-offset: 2px;
   }
 }
 
@@ -949,6 +1345,11 @@ onDestroy(() => {
 }
 
 @media screen and (max-width: 640px) {
+  .galeria-viewer__frame {
+    padding: calc(2.65rem + env(safe-area-inset-top, 0px)) 0.85rem
+      calc(4.85rem + env(safe-area-inset-bottom, 0px));
+  }
+
   .galeria-viewer__nav {
     top: auto;
     bottom: calc(0.85rem + env(safe-area-inset-bottom, 0px));
