@@ -65,7 +65,7 @@ function handleKeydown(event) {
           <div class="home-next__modal-panel">
             <p class="home-next__modal-title">shows</p>
             <nav class="home-next__modal-nav" aria-label="Shows">
-              <a class="home-next__modal-link" href="/galeria">Fw2026</a>
+              <a class="home-next__modal-link" href="/galeria">FW26</a>
               <button
                 type="button"
                 class="home-next__modal-link home-next__modal-link--soon"
