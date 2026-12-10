@@ -1,5 +1,6 @@
 <script>
 import { browser } from "$app/environment";
+import { instagramAnchorProps } from "$lib/openInstagram.js";
 import { trapFocus, removeTrapFocus } from "$lib/trapFocus";
 import { onDestroy, onMount, tick } from "svelte";
 
@@ -7,32 +8,39 @@ const MOBILE_QUERY = "(max-width: 899px)";
 
 const artists = [
   {
-    desktopSrc: "/artistas/tito-auger-desktop.png",
-    mobileSrc: "/artistas/tito-auger-mobile.png",
-    alt: "Tito Auger — La Isla Fashion Show",
-    name: "Tito Auger",
-    instagram: "https://www.instagram.com/titoauger/",
+    desktopSrc: "/artistas/colectivo-family.jpg",
+    mobileSrc: "/artistas/colectivo-family.jpg",
+    alt: "Colectivo Family — La Isla FW26",
+    name: "Colectivo Family",
+    instagram: "https://www.instagram.com/colectivo_fam/",
   },
   {
-    desktopSrc: "/artistas/dj-kamion-desktop.png",
-    mobileSrc: "/artistas/dj-kamion-mobile.png",
-    alt: "DJ Kamion — La Isla Fashion Show",
+    desktopSrc: "/artistas/nogi-wulia.jpg",
+    mobileSrc: "/artistas/nogi-wulia.jpg",
+    alt: "Nogi Wulia — La Isla FW26",
+    name: "Nogi Wulia",
+    instagram: "https://www.instagram.com/nogiwulia/",
+  },
+  {
+    desktopSrc: "/artistas/aurelio-adasme.jpg",
+    mobileSrc: "/artistas/aurelio-adasme.jpg",
+    alt: "Aurelio Adasme — La Isla FW26",
+    name: "Aurelio Adasme",
+    instagram: "https://www.instagram.com/aurelioadasme/",
+  },
+  {
+    desktopSrc: "/artistas/dj-kamion.jpg",
+    mobileSrc: "/artistas/dj-kamion.jpg",
+    alt: "DJ Kamion — La Isla FW26",
     name: "DJ Kamion",
-    instagram: "https://www.instagram.com/kamila_sophiaaa/",
+    instagram: "https://www.instagram.com/djkamion/",
   },
   {
-    desktopSrc: "/artistas/javylamonta-desktop.png",
-    mobileSrc: "/artistas/javylamonta-mobile.png",
-    alt: "JAVYLAMONTA — La Isla Fashion Show",
+    desktopSrc: "/artistas/javylamonta.jpg",
+    mobileSrc: "/artistas/javylamonta.jpg",
+    alt: "JAVYLAMONTA — La Isla FW26",
     name: "JAVYLAMONTA",
     instagram: "https://www.instagram.com/javylamonta/",
-  },
-  {
-    desktopSrc: "/artistas/habichuelas-desktop.png",
-    mobileSrc: "/artistas/habichuelas-mobile.png",
-    alt: "Habichuelas — La Isla Fashion Show",
-    name: "Habichuelas",
-    instagram: "https://www.instagram.com/_habichuelas_/",
   },
 ];
 
@@ -97,7 +105,16 @@ export function close() {
   if (!browser) return;
 
   document.body.style.overflow = "";
-  removeTrapFocus(triggerEl);
+  removeTrapFocus();
+  if (document.activeElement instanceof HTMLElement) {
+    document.activeElement.blur();
+  }
+}
+
+function handleCloseClick(event) {
+  event.preventDefault();
+  event.stopPropagation();
+  close();
 }
 
 function updateIndex() {
@@ -178,7 +195,7 @@ onDestroy(() => {
           type="button"
           class="artistas-overlay__close"
           aria-label="Cerrar artistas"
-          on:click={close}
+          on:click={handleCloseClick}
         >
           <span aria-hidden="true">×</span>
         </button>
@@ -219,13 +236,14 @@ onDestroy(() => {
         class="artistas-overlay__content"
         on:scroll={updateIndex}
       >
-        {#each artists as artist}
+        {#each artists as artist, index}
+          {@const ig = instagramAnchorProps(artist.instagram)}
           <figure class="artistas-overlay__card">
             <a
               class="artistas-overlay__link"
-              href={artist.instagram}
-              target="_blank"
-              rel="noopener noreferrer"
+              href={ig.href}
+              target={ig.target}
+              rel={ig.rel}
               aria-label="{artist.name} en Instagram"
             >
               <img
@@ -235,7 +253,7 @@ onDestroy(() => {
                 width="1080"
                 height="1350"
                 decoding="async"
-                loading="eager"
+                loading={index === 0 ? "eager" : "lazy"}
               />
             </a>
           </figure>
@@ -249,13 +267,15 @@ onDestroy(() => {
 .artistas-overlay {
   position: fixed;
   inset: 0;
-  z-index: 100;
+  z-index: 500000;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: clamp(1rem, 4vh, 2rem) 1rem;
   box-sizing: border-box;
-  background: rgba(0, 0, 0, 0.72);
+  background-color: rgba(14, 12, 10, 0.58);
+  -webkit-backdrop-filter: blur(32px) saturate(1.04);
+  backdrop-filter: blur(32px) saturate(1.04);
   overflow: hidden;
 }
 
@@ -287,39 +307,43 @@ onDestroy(() => {
 .artistas-overlay__header {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 1rem;
   padding: 1rem 1.25rem 0.75rem;
   flex-shrink: 0;
 }
 
 .artistas-overlay__title {
-  font-family: var(--font-isla-00260);
-  font-size: 0.85rem;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: #4a6eb7;
-  font-weight: 500;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
 }
 
 .artistas-overlay__close {
   display: flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
-  height: 2rem;
+  width: 2.65rem;
+  height: 2.65rem;
   padding: 0;
   border: none;
   background: transparent;
   color: #4a6eb7;
-  font-size: 1.75rem;
+  font-size: 2.05rem;
   line-height: 1;
   cursor: pointer;
+  transition: color 0.25s ease;
 }
 
 .artistas-overlay__close:hover,
 .artistas-overlay__close:focus-visible {
-  color: rgba(55, 68, 85, 1);
+  color: #000000;
   outline: none;
 }
 
@@ -378,11 +402,13 @@ onDestroy(() => {
   .artistas-overlay {
     display: block;
     padding: 0;
-    background: #ebe9e4;
+    background-color: rgba(14, 12, 10, 0.62);
+    -webkit-backdrop-filter: blur(32px) saturate(1.04);
+    backdrop-filter: blur(32px) saturate(1.04);
   }
 
   .artistas-overlay__backdrop {
-    display: none;
+    display: block;
   }
 
   .artistas-overlay__panel {
@@ -396,16 +422,7 @@ onDestroy(() => {
   }
 
   .artistas-overlay__paper {
-    display: block;
-    position: absolute;
-    inset: 0;
-    z-index: 0;
-    pointer-events: none;
-    background-color: #ebe9e4;
-    background-image: url("/artistas/paper-texture.png");
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
+    display: none;
   }
 
   .artistas-overlay__header {
@@ -415,7 +432,7 @@ onDestroy(() => {
     left: 0;
     z-index: 4;
     justify-content: flex-end;
-    padding: 1rem;
+    padding: calc(0.65rem + env(safe-area-inset-top, 0px)) 1rem 0.35rem;
     pointer-events: none;
   }
 
@@ -433,7 +450,18 @@ onDestroy(() => {
 
   .artistas-overlay__close {
     pointer-events: auto;
-    font-size: 2rem;
+    width: 3.05rem;
+    height: 3.05rem;
+    font-size: 2.36rem;
+    color: #ffffff;
+    filter: none;
+    touch-action: manipulation;
+  }
+
+  .artistas-overlay__close:hover,
+  .artistas-overlay__close:focus-visible {
+    color: #000000;
+    outline: none;
   }
 
   .artistas-nav {
@@ -451,8 +479,8 @@ onDestroy(() => {
     display: flex;
     align-items: center;
     justify-content: center;
-    width: 2.5rem;
-    height: 2.5rem;
+    width: 2.93rem;
+    height: 2.93rem;
     padding: 0;
     border: none;
     background: transparent;
@@ -474,9 +502,9 @@ onDestroy(() => {
 
   .artistas-nav__icon {
     display: block;
-    width: 1.75rem;
-    height: 1.75rem;
-    background-color: #4a6eb7;
+    width: 2.09rem;
+    height: 2.09rem;
+    background-color: #ffffff;
     transition: background-color 0.25s ease;
     -webkit-mask: center / contain no-repeat;
     mask: center / contain no-repeat;
@@ -495,7 +523,7 @@ onDestroy(() => {
   .artistas-nav__btn:hover .artistas-nav__icon,
   .artistas-nav__btn:focus-visible .artistas-nav__icon,
   .artistas-nav__btn:active .artistas-nav__icon {
-    background-color: rgba(55, 68, 85, 1);
+    background-color: #000000;
   }
 
   .artistas-overlay__content {
@@ -547,6 +575,30 @@ onDestroy(() => {
   }
 }
 
+/* Phones: arrows below the post so they do not overlap artwork (tablets keep side arrows). */
+@media screen and (max-width: 640px) {
+  .artistas-nav__btn {
+    top: auto;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + clamp(1rem, 4.25vh, 1.65rem));
+    transform: none;
+  }
+
+  .artistas-nav__btn--prev {
+    left: clamp(1.35rem, 22vw, 4.5rem);
+    right: auto;
+  }
+
+  .artistas-nav__btn--next {
+    right: clamp(1.35rem, 22vw, 4.5rem);
+    left: auto;
+  }
+
+  .artistas-overlay__link {
+    padding: calc(clamp(3.65rem, 13vh, 5.15rem) + env(safe-area-inset-top, 0px))
+      clamp(1.15rem, 4.5vw, 1.5rem) clamp(4.75rem, 15vh, 5.75rem);
+  }
+}
+
 @media screen and (min-width: 900px) {
   .artistas-overlay {
     padding: clamp(1rem, 3vh, 1.5rem) 0.75rem;
@@ -561,28 +613,38 @@ onDestroy(() => {
   }
 
   .artistas-overlay__header {
+    justify-content: flex-end;
     padding: 0 0.25rem 0.75rem;
+    pointer-events: none;
   }
 
   .artistas-overlay__title {
-    color: #fff;
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
   }
 
   .artistas-overlay__close {
-    color: #fff;
-    transition: color 0.25s ease;
+    pointer-events: auto;
+    color: #ffffff;
   }
 
   .artistas-overlay__close:hover,
   .artistas-overlay__close:focus-visible {
-    color: #4a6eb7;
+    color: #000000;
     outline: none;
   }
 
   .artistas-overlay__content {
     position: static;
     display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
     gap: clamp(0.5rem, 1.5vw, 1rem);
     overflow: hidden;
     align-items: stretch;
@@ -612,6 +674,14 @@ onDestroy(() => {
     max-height: 100%;
     object-fit: contain;
     object-position: center;
+  }
+}
+
+@supports not (
+  (-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))
+) {
+  .artistas-overlay {
+    background-color: rgba(0, 0, 0, 0.88);
   }
 }
 </style>

@@ -37,3 +37,270 @@
 #vip-fw26-page .vip__form form.klaviyo-form button.klaviyo-form-button[type="button"] {
   color: #1f1d1b !important;
 }
+
+/* --- FW26 Klaviyo: plus-one radio options (revert: delete this entire section) --- */
+
+/* Question row immediately above the plus-one radios */
+#vip-fw26-page
+  .vip__form
+  [data-testid="form-row"]:has(+ [data-testid="form-row"] .klaviyo-radiobuttons)
+  .klaviyo-form-richtext
+  p,
+#vip-fw26-page
+  .vip__form
+  [data-testid="form-row"]:has(+ [data-testid="form-row"] .klaviyo-radiobuttons)
+  .klaviyo-form-richtext
+  strong {
+  font-size: 1.0625rem !important;
+  line-height: 1.35 !important;
+  text-align: center !important;
+  margin-bottom: 0.35rem !important;
+}
+
+/* Center the plus-one field row (Klaviyo row often uses flex-start + horizontal padding). */
+#vip-fw26-page
+  .vip__form
+  [data-testid="form-row"]:has(.klaviyo-radiobuttons) {
+  display: flex !important;
+  justify-content: center !important;
+  padding-left: 0 !important;
+  padding-right: 0 !important;
+}
+
+#vip-fw26-page .vip__form .klaviyo-radiobuttons,
+#vip-fw26-page .vip__form .klaviyo-radiobuttons fieldset {
+  width: 100% !important;
+  max-width: 100% !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  min-inline-size: 0 !important;
+  display: flex !important;
+  justify-content: center !important;
+  align-items: center !important;
+}
+
+/* Klaviyo: input (sr-only) then label. Two columns span form width; options push apart. */
+#vip-fw26-page .vip__form .klaviyo-radiobuttons [role="radiogroup"] {
+  position: relative !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr !important;
+  justify-content: center !important;
+  justify-items: stretch !important;
+  align-items: center !important;
+  column-gap: clamp(3.25rem, 14vw, 5.5rem) !important;
+  row-gap: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  margin-top: 0.5rem !important;
+  margin-left: auto !important;
+  margin-right: auto !important;
+  box-sizing: border-box !important;
+}
+
+#vip-fw26-page
+  .vip__form
+  .klaviyo-radiobuttons
+  [role="radiogroup"]
+  > label:first-of-type {
+  grid-column: 1 !important;
+  grid-row: 1 !important;
+  justify-self: end !important;
+  padding-right: 0.25rem !important;
+}
+
+#vip-fw26-page
+  .vip__form
+  .klaviyo-radiobuttons
+  [role="radiogroup"]
+  > label:last-of-type {
+  grid-column: 2 !important;
+  grid-row: 1 !important;
+  justify-self: start !important;
+  padding-left: 0.25rem !important;
+}
+
+#vip-fw26-page .vip__form .klaviyo-radiobuttons input[type="radio"] {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+  opacity: 0 !important;
+  flex: 0 0 0 !important;
+  min-width: 0 !important;
+  min-height: 0 !important;
+  accent-color: transparent !important;
+  pointer-events: none !important;
+}
+
+#vip-fw26-page
+  .vip__form
+  .klaviyo-radiobuttons
+  [role="radiogroup"]
+  input[type="radio"]
+  + label {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: flex-start !important;
+  gap: 0.65rem !important;
+  min-width: 0 !important;
+  width: auto !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  background: none !important;
+  border: none !important;
+  cursor: pointer !important;
+  color: inherit !important;
+  font-family: var(--secondary-font-family) !important;
+  font-size: 1.125rem !important;
+  letter-spacing: 0.04em !important;
+  text-transform: uppercase !important;
+}
+
+#vip-fw26-page
+  .vip__form
+  .klaviyo-radiobuttons
+  [role="radiogroup"]
+  input[type="radio"]
+  + label
+  svg {
+  display: none !important;
+}
+
+#vip-fw26-page
+  .vip__form
+  .klaviyo-radiobuttons
+  [role="radiogroup"]
+  input[type="radio"]
+  + label::before {
+  content: "" !important;
+  display: block !important;
+  flex-shrink: 0 !important;
+  width: 1.5rem !important;
+  height: 1.5rem !important;
+  border-radius: 2px !important;
+  border: 2px solid rgba(31, 29, 27, 0.75) !important;
+  background-color: #fff !important;
+  box-sizing: border-box !important;
+  transition: background-color 0.2s ease, border-color 0.2s ease,
+    box-shadow 0.2s ease !important;
+}
+
+#vip-fw26-page
+  .vip__form
+  .klaviyo-radiobuttons
+  [role="radiogroup"]
+  input[type="radio"]:checked
+  + label::before {
+  border-color: #1f1d1b !important;
+  background-color: #1f1d1b !important;
+  box-shadow: inset 0 0 0 3px #fff !important;
+}
+
+#vip-fw26-page
+  .vip__form
+  .klaviyo-radiobuttons
+  [role="radiogroup"]
+  input[type="radio"]:focus-visible
+  + label::before {
+  outline: 2px solid #dfe3e1 !important;
+  outline-offset: 2px !important;
+}
+
+/* Desktop: centered pair under the question (not pinned to form edges) */
+@media (min-width: 641px) {
+  #vip-fw26-page .vip__form .klaviyo-radiobuttons [role="radiogroup"] {
+    grid-template-columns: max-content max-content !important;
+    justify-content: center !important;
+    justify-items: center !important;
+    width: 100% !important;
+    max-width: 100% !important;
+    margin-left: auto !important;
+    margin-right: auto !important;
+    column-gap: clamp(4.25rem, 11vw, 7.75rem) !important;
+  }
+
+  #vip-fw26-page
+    .vip__form
+    .klaviyo-radiobuttons
+    [role="radiogroup"]
+    > label:first-of-type,
+  #vip-fw26-page
+    .vip__form
+    .klaviyo-radiobuttons
+    [role="radiogroup"]
+    > label:last-of-type {
+    justify-self: center !important;
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  #vip-fw26-page
+    .vip__form
+    .klaviyo-radiobuttons
+    [role="radiogroup"]
+    input[type="radio"]
+    + label {
+    font-size: 1.15rem !important;
+    gap: 0.7rem !important;
+  }
+
+  #vip-fw26-page
+    .vip__form
+    .klaviyo-radiobuttons
+    [role="radiogroup"]
+    input[type="radio"]
+    + label::before {
+    width: 1.55rem !important;
+    height: 1.55rem !important;
+  }
+}
+
+/* Larger squares + touch-friendly spacing on small screens */
+@media (max-width: 640px) {
+  #vip-fw26-page .vip__form .klaviyo-radiobuttons [role="radiogroup"] {
+    column-gap: clamp(4.25rem, 26vw, 6.75rem) !important;
+    transform: translateX(0.2rem) !important;
+  }
+
+  #vip-fw26-page
+    .vip__form
+    .klaviyo-radiobuttons
+    [role="radiogroup"]
+    input[type="radio"]
+    + label {
+    gap: 0.85rem !important;
+    font-size: 1.25rem !important;
+    padding: 0.35rem 0 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    min-height: 2.85rem !important;
+    justify-content: center !important;
+  }
+
+  #vip-fw26-page
+    .vip__form
+    .klaviyo-radiobuttons
+    [role="radiogroup"]
+    input[type="radio"]
+    + label::before {
+    width: 2rem !important;
+    height: 2rem !important;
+    border-width: 2px !important;
+  }
+
+  #vip-fw26-page
+    .vip__form
+    .klaviyo-radiobuttons
+    [role="radiogroup"]
+    input[type="radio"]:checked
+    + label::before {
+    box-shadow: inset 0 0 0 4px #fff !important;
+  }
+}

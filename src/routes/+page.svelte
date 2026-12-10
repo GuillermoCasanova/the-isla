@@ -1,10 +1,11 @@
 <script>
+import { onMount } from "svelte";
 import { page } from "$app/stores";
-import ArtistasModal from "../components/artistas-modal.svelte";
-import ItinerarioModal from "../components/itinerario-modal.svelte";
 
 import homepageLogo from "$lib/assets/homepage-logo.webp";
 import datesFw26 from "$lib/assets/dates-fw26.webp";
+import socialInstagram from "$lib/assets/instagram-la-isla.png";
+import socialYoutube from "$lib/assets/youtube-la-isla.png";
 
 /** Switch to `"video"` to restore the looping hero clip. */
 const HERO_BACKGROUND_TYPE = "image";
@@ -16,29 +17,28 @@ const heroBackgroundFallback = "/home-hero.webp";
 const backgroundVideoSrc = "/home-hero.mp4";
 
 const description =
-  "La Isla Fashion Show en La Parguera Plaza Hotel, del 26 al 28 de junio. Moda local e internacional, música en vivo, galería, arte y pop-ups. Cultura y creatividad caribeña en un solo lugar";
-const ogTitle = "La Isla Fashion Show";
+  "La Isla Fashion Show FW26 en La Parguera Plaza Hotel, del 4 al 6 de diciembre. Moda local e internacional, música en vivo, galería, arte y pop-ups. Cultura y creatividad caribeña en un solo lugar";
+const ogTitle = "La Isla Fashion Show FW26";
 
-/** Set true when the December event restores Artistas / Itinerario */
-const SHOW_EVENT_NAV = false;
+/** La Isla — hero social (opens in new tab when set). */
+const SOCIAL_INSTAGRAM_URL = "https://www.instagram.com/laislafs/";
+/** FW fashion show recap / channel video. */
+const SOCIAL_YOUTUBE_URL = "https://youtu.be/pYOXQddqEb8";
 
-let artistasModal;
-let artistasOpen = false;
-let itinerarioModal;
-let itinerarioOpen = false;
+/** Replace PNGs in src/lib/assets/ (bundled); copies also in static/icons/ for downloads. */
+const SOCIAL_ICON_INSTAGRAM = socialInstagram;
+const SOCIAL_ICON_YOUTUBE = socialYoutube;
 
 $: canonicalUrl = `${$page.url.origin}${$page.url.pathname}`;
 $: ogImageUrl = `${$page.url.origin}/open-graph-image.png`;
 
-async function openArtistas(event) {
-  artistasOpen = true;
-  await artistasModal?.open(event.currentTarget);
-}
+onMount(() => {
+  document.documentElement.classList.add("is-home-locked");
 
-async function openItinerario(event) {
-  itinerarioOpen = true;
-  await itinerarioModal?.open(event.currentTarget);
-}
+  return () => {
+    document.documentElement.classList.remove("is-home-locked");
+  };
+});
 </script>
 
 <svelte:head>
@@ -69,25 +69,8 @@ async function openItinerario(event) {
         playsinline
         aria-hidden="true"
       ></video>
-    {:else}
-      <picture class="home__background-picture" aria-hidden="true">
-        <source
-          media="(max-width: 767px)"
-          srcset={heroBackgroundWebpMobile}
-          type="image/webp"
-        />
-        <source srcset={heroBackgroundWebp} type="image/webp" />
-        <img
-          class="home__background home__background--image"
-          src={heroBackgroundFallback}
-          alt=""
-          width="819"
-          height="656"
-          decoding="async"
-          fetchpriority="low"
-        />
-      </picture>
     {/if}
+
     <div class="home__content">
       <div class="home__brand">
         <div class="home__logo-wrap">
@@ -101,68 +84,180 @@ async function openItinerario(event) {
             fetchpriority="high"
           />
 
-          {#if !SHOW_EVENT_NAV}
-            <img
-              class="home__dates"
-              src={datesFw26}
-              alt=""
-              width="93"
-              height="38"
-              decoding="async"
-              aria-hidden="true"
-            />
-          {/if}
+          <img
+            class="home__dates"
+            src={datesFw26}
+            alt=""
+            width="93"
+            height="38"
+            decoding="async"
+            aria-hidden="true"
+          />
         </div>
 
-        {#if SHOW_EVENT_NAV}
-          <div class="home__brand-actions">
-            <button
-              type="button"
-              class="home-nav-trigger home-nav-trigger--label"
-              aria-haspopup="dialog"
-              aria-expanded={artistasOpen}
-              on:click={openArtistas}
+        <nav class="home__socials" aria-label="Redes sociales">
+          {#if SOCIAL_INSTAGRAM_URL}
+            <a
+              class="home__social-link"
+              href={SOCIAL_INSTAGRAM_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="La Isla en Instagram"
             >
-              Artistas
-            </button>
+              <img
+                class="home__social-icon"
+                src={SOCIAL_ICON_INSTAGRAM}
+                alt=""
+                width="128"
+                height="128"
+                decoding="async"
+              />
+            </a>
+          {:else}
+            <span class="home__social-link" aria-label="Instagram">
+              <img
+                class="home__social-icon"
+                src={SOCIAL_ICON_INSTAGRAM}
+                alt=""
+                width="128"
+                height="128"
+                decoding="async"
+              />
+            </span>
+          {/if}
 
-            <button
-              type="button"
-              class="home-nav-trigger home-nav-trigger--label"
-              aria-haspopup="dialog"
-              aria-expanded={itinerarioOpen}
-              on:click={openItinerario}
+          {#if SOCIAL_YOUTUBE_URL}
+            <a
+              class="home__social-link"
+              href={SOCIAL_YOUTUBE_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              aria-label="La Isla en YouTube"
             >
-              Itinerario
-            </button>
-          </div>
-        {/if}
+              <img
+                class="home__social-icon home__social-icon--youtube"
+                src={SOCIAL_ICON_YOUTUBE}
+                alt=""
+                width="128"
+                height="128"
+                decoding="async"
+              />
+            </a>
+          {:else}
+            <span class="home__social-link" aria-label="YouTube">
+              <img
+                class="home__social-icon home__social-icon--youtube"
+                src={SOCIAL_ICON_YOUTUBE}
+                alt=""
+                width="128"
+                height="128"
+                decoding="async"
+              />
+            </span>
+          {/if}
+        </nav>
+
       </div>
     </div>
+
+    <nav class="home__hero-nav" aria-label="Navegación del evento">
+      <a
+        class="home__section-label home__hero-nav-item home__hero-nav-item--link"
+        href="/galeria"
+      >
+        Show
+      </a>
+    </nav>
   </section>
 </div>
 
-{#if SHOW_EVENT_NAV}
-  <ArtistasModal bind:this={artistasModal} bind:isOpen={artistasOpen} />
-
-  <ItinerarioModal
-    bind:this={itinerarioModal}
-    bind:isOpen={itinerarioOpen}
-  />
-{/if}
-
 <style>
+:global(html.is-home-locked),
+:global(html.is-home-locked body) {
+  overflow: hidden;
+  width: 100%;
+  height: 100%;
+  overscroll-behavior: none;
+  position: fixed;
+}
+
 .home {
-  position: relative;
-  min-height: 100svh;
+  --home-label-ink: #000000;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  width: 100%;
+  min-height: 100%;
   box-sizing: border-box;
   overflow: hidden;
+  background-color: #ebe6dc;
+  touch-action: manipulation;
+}
+
+/** Full-viewport hero background (fixed size — avoids iOS URL-bar zoom on scroll). */
+.home::before {
+  content: "";
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100lvh;
+  max-height: 100lvh;
+  z-index: 0;
+  pointer-events: none;
+  background-color: #ebe6dc;
+  background-image: url("/home-hero-mobile.webp");
+  background-repeat: no-repeat;
+  background-size: cover;
+  background-position: center top;
+  transform: translate3d(0, 0, 0);
+  will-change: transform;
 }
 
 .home__hero {
   position: relative;
+  z-index: 1;
   min-height: 100svh;
+  min-height: 100dvh;
+  box-sizing: border-box;
   overflow: hidden;
+}
+
+.home__socials {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(1.52rem, 7.8vw, 2.17rem);
+  margin: 0;
+}
+
+.home__social-link {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.home__social-icon {
+  display: block;
+  width: clamp(1.57rem, 5.5vw, 1.96rem);
+  height: clamp(1.57rem, 5.5vw, 1.96rem);
+  object-fit: contain;
+  transition: filter 0.22s ease;
+}
+
+a.home__social-link:hover .home__social-icon,
+a.home__social-link:focus-visible .home__social-icon {
+  filter: brightness(0) invert(1);
+}
+
+a.home__social-link:hover,
+a.home__social-link:focus-visible {
+  outline: none;
+}
+
+.home__social-icon--youtube {
+  width: clamp(1.84rem, 6.4vw, 2.31rem);
+  height: clamp(1.84rem, 6.4vw, 2.31rem);
 }
 
 .home__background-picture {
@@ -198,31 +293,110 @@ async function openItinerario(event) {
   opacity: 1;
 }
 
-.home__hero::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: rgba(255, 255, 255, 0.35);
+.home__section-label {
+  font-family: var(--font-isla-00260);
+  font-size: clamp(0.94rem, 3.65vw, 1.13rem);
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--home-label-ink, #000000);
+  transition:
+    color 0.28s ease,
+    opacity 0.28s ease;
 }
 
 .home__content {
   position: relative;
   z-index: 2;
   min-height: 100svh;
+  min-height: 100dvh;
   display: flex;
   align-items: center;
   justify-content: center;
   padding: clamp(1.5rem, 5vw, 3rem);
+  padding-top: calc(
+    clamp(4.75rem, 16vh, 7.25rem) + env(safe-area-inset-top, 0px)
+  );
+  padding-bottom: calc(
+    clamp(2rem, 6vh, 3rem) + env(safe-area-inset-bottom, 0px)
+  );
   box-sizing: border-box;
+  /* Let hero nav (above in z-index + later in DOM) receive taps in the top band */
+  pointer-events: none;
+}
+
+.home__content * {
+  pointer-events: auto;
 }
 
 .home__brand {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: clamp(1.75rem, 5vh, 2.75rem);
+  gap: clamp(1.35rem, 4vh, 2.25rem);
+}
+
+.home__hero-nav {
+  position: absolute;
+  z-index: 50;
+  pointer-events: auto;
+  top: calc(clamp(1.15rem, 4.25vh, 1.85rem) + env(safe-area-inset-top, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(2rem, 8.5vw, 3.5rem);
+  margin: 0;
+  padding: 0;
+  width: max-content;
+  max-width: calc(100% - 2rem);
+}
+
+.home__hero-nav-item {
+  cursor: default;
+  white-space: nowrap;
+}
+
+.home__hero-nav-item--link {
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+
+.home__hero-nav-item--btn {
+  cursor: pointer;
+  border: none;
+  margin: 0;
+  padding: 0.35rem 0.5rem;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  background: transparent;
+  font-family: var(--font-isla-00260);
+  font-size: clamp(0.94rem, 3.65vw, 1.13rem);
+  line-height: 1.2;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--home-label-ink, #000000);
+  text-align: center;
+  appearance: none;
+  -webkit-appearance: none;
+}
+
+.home__hero-nav-item:focus-visible {
+  color: #ffffff;
+  opacity: 1;
+  outline: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .home__hero-nav-item:hover,
+  a.home__hero-nav-item--link:hover {
+    color: #ffffff;
+    opacity: 1;
+  }
 }
 
 .home__logo-wrap {
@@ -231,56 +405,6 @@ async function openItinerario(event) {
   width: fit-content;
   max-width: 100%;
   flex-shrink: 0;
-}
-
-.home__brand-actions {
-  --nav-trigger-size: clamp(0.85rem, 2.5vw, 1rem);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(1.25rem, 4vw, 2rem);
-}
-
-.home-nav-trigger {
-  position: relative;
-  font-family: var(--font-isla-00260);
-  font-size: var(--nav-trigger-size);
-  line-height: 1;
-  color: #4a6eb7;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  padding: 0.25rem 0.5rem;
-  transition: color 0.25s ease;
-}
-
-.home-nav-trigger--label {
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-}
-
-.home-nav-trigger::after {
-  content: "";
-  position: absolute;
-  left: 0.5rem;
-  right: 0.5rem;
-  bottom: 0.15em;
-  height: 2px;
-  background-color: rgba(55, 68, 85, 1);
-  transform: scaleX(0);
-  transform-origin: left center;
-  transition: transform 0.22s ease;
-}
-
-.home-nav-trigger:hover,
-.home-nav-trigger:focus-visible {
-  color: rgba(55, 68, 85, 1);
-  outline: none;
-}
-
-.home-nav-trigger:hover::after,
-.home-nav-trigger:focus-visible::after {
-  transform: scaleX(1);
 }
 
 .home__logo {
@@ -308,25 +432,51 @@ async function openItinerario(event) {
   pointer-events: none;
 }
 
+@media screen and (max-width: 899px) {
+  .home__hero-nav {
+    gap: clamp(1.35rem, 6.5vw, 2.25rem);
+  }
+}
+
 @media screen and (min-width: 768px) {
+  .home::before {
+    background-image: url("/home-hero.webp");
+  }
+
   .home__logo {
     width: min(54vw, 25.5rem);
     max-height: min(41.25vh, 19.5rem);
   }
 }
 
+@media screen and (min-width: 900px) {
+  .home__social-icon {
+    width: clamp(1.37rem, 2.55vw, 1.68rem);
+    height: clamp(1.37rem, 2.55vw, 1.68rem);
+  }
+
+  .home__social-icon--youtube {
+    width: clamp(1.57rem, 2.86vw, 1.92rem);
+    height: clamp(1.57rem, 2.86vw, 1.92rem);
+  }
+
+  .home__socials {
+    gap: clamp(1.3rem, 3.5vw, 1.87rem);
+  }
+
+  .home__section-label {
+    font-size: clamp(0.97rem, 1.7vw, 1.09rem);
+  }
+
+  .home__hero-nav {
+    top: calc(clamp(1.35rem, 3.5vh, 2.1rem) + env(safe-area-inset-top, 0px));
+    gap: clamp(2.35rem, 5.5vw, 4rem);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .home__background--video {
     display: none;
-  }
-
-  .home-nav-trigger::after {
-    transition: none;
-  }
-
-  .home-nav-trigger:hover::after,
-  .home-nav-trigger:focus-visible::after {
-    transform: scaleX(1);
   }
 }
 </style>
