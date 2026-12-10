@@ -1,9 +1,6 @@
 <script>
-import { onMount, tick } from "svelte";
+import { onMount } from "svelte";
 import { page } from "$app/stores";
-import ArtistasModal from "../components/artistas-modal.svelte";
-import DisenadoresModal from "../components/disenadores-modal.svelte";
-import ItinerarioModal from "../components/itinerario-modal.svelte";
 
 import homepageLogo from "$lib/assets/homepage-logo.webp";
 import datesFw26 from "$lib/assets/dates-fw26.webp";
@@ -32,36 +29,8 @@ const SOCIAL_YOUTUBE_URL = "https://youtu.be/pYOXQddqEb8";
 const SOCIAL_ICON_INSTAGRAM = socialInstagram;
 const SOCIAL_ICON_YOUTUBE = socialYoutube;
 
-let artistasModal;
-let artistasOpen = false;
-let disenadoresModal;
-let disenadoresOpen = false;
-let itinerarioModal;
-let itinerarioOpen = false;
-
 $: canonicalUrl = `${$page.url.origin}${$page.url.pathname}`;
 $: ogImageUrl = `${$page.url.origin}/open-graph-image.png`;
-
-async function openArtistas(event) {
-  const trigger = event?.currentTarget ?? null;
-  artistasOpen = true;
-  await tick();
-  await artistasModal?.open(trigger);
-}
-
-async function openItinerario(event) {
-  const trigger = event?.currentTarget ?? null;
-  itinerarioOpen = true;
-  await tick();
-  await itinerarioModal?.open(trigger);
-}
-
-async function openDisenadores(event) {
-  const trigger = event?.currentTarget ?? null;
-  disenadoresOpen = true;
-  await tick();
-  await disenadoresModal?.open(trigger);
-}
 
 onMount(() => {
   document.documentElement.classList.add("is-home-locked");
@@ -192,40 +161,15 @@ onMount(() => {
     </div>
 
     <nav class="home__hero-nav" aria-label="Navegación del evento">
-      <button
-        type="button"
-        class="home__section-label home__hero-nav-item home__hero-nav-item--btn"
-        aria-haspopup="dialog"
-        aria-expanded={artistasOpen}
-        on:click={openArtistas}
+      <a
+        class="home__section-label home__hero-nav-item home__hero-nav-item--link"
+        href="/galeria"
       >
-        Artistas
-      </button>
-      <button
-        type="button"
-        class="home__section-label home__hero-nav-item home__hero-nav-item--btn"
-        aria-haspopup="dialog"
-        aria-expanded={disenadoresOpen}
-        on:click={openDisenadores}
-      >
-        Diseñadores
-      </button>
-      <button
-        type="button"
-        class="home__section-label home__hero-nav-item home__hero-nav-item--btn"
-        aria-haspopup="dialog"
-        aria-expanded={itinerarioOpen}
-        on:click={openItinerario}
-      >
-        Itinerario
-      </button>
+        Show
+      </a>
     </nav>
   </section>
 </div>
-
-<ItinerarioModal bind:this={itinerarioModal} bind:isOpen={itinerarioOpen} />
-<ArtistasModal bind:this={artistasModal} bind:isOpen={artistasOpen} />
-<DisenadoresModal bind:this={disenadoresModal} bind:isOpen={disenadoresOpen} />
 
 <style>
 :global(html.is-home-locked),
@@ -414,6 +358,12 @@ a.home__social-link:focus-visible {
   white-space: nowrap;
 }
 
+.home__hero-nav-item--link {
+  cursor: pointer;
+  text-decoration: none;
+  display: inline-block;
+}
+
 .home__hero-nav-item--btn {
   cursor: pointer;
   border: none;
@@ -442,7 +392,8 @@ a.home__social-link:focus-visible {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .home__hero-nav-item:hover {
+  .home__hero-nav-item:hover,
+  a.home__hero-nav-item--link:hover {
     color: #ffffff;
     opacity: 1;
   }
