@@ -4,6 +4,7 @@ import { page } from "$app/stores";
 import {
   GALERIA_HERO,
   GALERIA_PHOTOGRAPHER,
+  GALERIA_SHOW_DATE,
   GALERIA_SECTIONS,
 } from "$lib/galeria-fw26-data.js";
 import { instagramAnchorProps } from "$lib/openInstagram.js";
@@ -399,16 +400,21 @@ onDestroy(() => {
           use:heroLoopFrom={HERO_VIDEO_START}
         ></video>
       {/if}
+      {#if GALERIA_PHOTOGRAPHER}
+        <p class="galeria-page__credit">
+          <span class="galeria-page__credit-line">
+            <span class="galeria-page__credit-label">Fotos:</span>
+            {GALERIA_PHOTOGRAPHER}
+          </span>
+          {#if GALERIA_SHOW_DATE}
+            <span class="galeria-page__credit-date">{GALERIA_SHOW_DATE}</span>
+          {/if}
+        </p>
+      {/if}
     </div>
     <div class="galeria-page__header-inner">
       <a class="galeria-page__home-link" href="/">Inicio</a>
       <h1 class="galeria-page__title">La Isla FW26</h1>
-      <p class="galeria-page__credit">
-        {#if GALERIA_PHOTOGRAPHER}
-          <span class="galeria-page__credit-label">Foto</span>
-          {GALERIA_PHOTOGRAPHER}
-        {/if}
-      </p>
     </div>
   </header>
 
@@ -644,6 +650,7 @@ onDestroy(() => {
 }
 
 .galeria-page__hero {
+  position: relative;
   display: block;
   width: 100%;
   line-height: 0;
@@ -673,7 +680,7 @@ onDestroy(() => {
   right: 0;
   z-index: 2;
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   column-gap: 0.75rem;
   width: 100%;
@@ -689,6 +696,8 @@ onDestroy(() => {
 }
 
 .galeria-page__home-link {
+  grid-column: 1;
+  justify-self: start;
   font-family: var(--font-isla-00260);
   font-size: clamp(0.78rem, 2.8vw, 0.88rem);
   letter-spacing: 0.18em;
@@ -719,76 +728,71 @@ onDestroy(() => {
   letter-spacing: 0.12em;
   text-transform: uppercase;
   margin: 0;
-  justify-self: center;
-  text-align: center;
+  grid-column: 2;
+  justify-self: end;
+  text-align: right;
   white-space: nowrap;
 }
 
 .galeria-page__credit {
-  justify-self: end;
+  position: absolute;
+  z-index: 2;
+  right: 1.25rem;
+  bottom: 1.25rem;
   margin: 0;
   min-width: 0;
+  max-width: min(70vw, 16rem);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.25rem;
+  line-height: 1.3;
   font-family: var(--font-isla-00260);
   font-size: clamp(0.68rem, 2vw, 0.78rem);
-  line-height: 1.3;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   text-align: right;
   color: var(--galeria-ink);
-  opacity: 0.75;
+  opacity: 1;
+  pointer-events: none;
+}
+
+.galeria-page__credit-line {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.galeria-page__credit-date {
+  white-space: nowrap;
 }
 
 .galeria-page__credit-label {
   margin-right: 0.45em;
-  opacity: 0.55;
+  opacity: 0.42;
+}
+
+.galeria-page__hero::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 1;
+  height: min(40%, 11rem);
+  pointer-events: none;
+  background: linear-gradient(
+    to top,
+    rgba(12, 12, 12, 0.62) 0%,
+    rgba(12, 12, 12, 0.22) 35%,
+    rgba(12, 12, 12, 0) 100%
+  );
 }
 
 @media screen and (max-width: 767px) {
-  .galeria-page__header-inner {
-    inset: 0;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto 1fr auto;
-    align-items: start;
-    column-gap: 0.75rem;
-    row-gap: 0;
-    padding: calc(1.25rem + env(safe-area-inset-top, 0px)) 1.25rem
-      1.25rem;
-    background: linear-gradient(
-        to bottom,
-        rgba(12, 12, 12, 0.72) 0%,
-        rgba(12, 12, 12, 0.28) 18%,
-        rgba(12, 12, 12, 0) 36%
-      ),
-      linear-gradient(
-        to top,
-        rgba(12, 12, 12, 0.62) 0%,
-        rgba(12, 12, 12, 0.22) 22%,
-        rgba(12, 12, 12, 0) 40%
-      );
-  }
-
-  .galeria-page__home-link {
-    grid-column: 1;
-    grid-row: 1;
-    justify-self: start;
-  }
-
-  .galeria-page__title {
-    grid-column: 2;
-    grid-row: 1;
-    justify-self: end;
-    text-align: right;
-  }
-
   .galeria-page__credit {
-    grid-column: 2;
-    grid-row: 3;
-    justify-self: end;
-    align-self: end;
+    bottom: calc(1.25rem + env(safe-area-inset-bottom, 0px));
   }
 }
 

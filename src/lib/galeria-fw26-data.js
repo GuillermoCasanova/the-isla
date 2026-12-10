@@ -2,7 +2,10 @@
 /** @typedef {{ id: string; name: string; instagram: string; photos: GaleriaPhoto[] }} GaleriaSection */
 
 /** Photographer credited in the FW26 gallery header. */
-export const GALERIA_PHOTOGRAPHER = "Natalie Rosado";
+export const GALERIA_PHOTOGRAPHER = "Nathalie Rosado";
+
+/** Show date shown in the galería header credit. */
+export const GALERIA_SHOW_DATE = "12/06/2026";
 
 /** Hero clip (Instagram /p/DgqqquoS5AO, 30s–40s loop). */
 export const GALERIA_HERO = {
