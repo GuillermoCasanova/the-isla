@@ -41,7 +41,8 @@ beforeNavigate(() => {
   />
 {/if}
 
-<main data-sveltekit-prefetch>
+<a class="skip-link" href="#MainContent">Saltar al contenido</a>
+<main id="MainContent" tabindex="-1" data-sveltekit-prefetch>
   <slot />
 </main>
 
@@ -49,4 +50,25 @@ beforeNavigate(() => {
 @import "../styles/base.css";
 @import "../styles/grid.css";
 
+.skip-link {
+  position: absolute;
+  left: 0.75rem;
+  top: 0.75rem;
+  z-index: 2147483646;
+  padding: 0.55rem 0.85rem;
+  background: #ffffff;
+  color: #000000;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus,
+.skip-link:focus-visible {
+  transform: translateY(0);
+  outline: 2px solid #000000;
+  outline-offset: 2px;
+}
 </style>
