@@ -8,8 +8,9 @@ import {
   GALERIA_SECTIONS,
 } from "$lib/galeria-fw26-data.js";
 import { instagramAnchorProps } from "$lib/openInstagram.js";
+import GaleriaGridPhoto from "$lib/GaleriaGridPhoto.svelte";
 import { trapFocus, removeTrapFocus } from "$lib/trapFocus";
-import { onDestroy, onMount, tick } from "svelte";
+import { afterUpdate, onDestroy, onMount, tick } from "svelte";
 import Swiper from "swiper";
 import "swiper/css";
 
@@ -19,8 +20,6 @@ const ogTitle = "La Isla FW26 — Galería";
 
 const GRID_DESKTOP_MQ = "(min-width: 768px)";
 const HERO_VIDEO_START = 4;
-let heroVideoReady = false;
-
 let viewerOpen = false;
 /** @type {2 | 4} */
 let gridCols = 2;
@@ -62,56 +61,51 @@ $: canGoPrev = viewerFlatIndex > 0;
 $: canGoNext = viewerFlatIndex < VIEWER_SLIDES.length - 1;
 
 /**
- * Hide until currentTime is at startSec, then play. Restart there (not 0).
- * @param {HTMLVideoElement} node
+ * Wire hero to loop from `startSec`; returns cleanup.
+ * @param {HTMLVideoElement} video
  * @param {number} startSec
  */
-function heroLoopFrom(node, startSec) {
-  const EPS = 0.05;
-  let ready = false;
+function attachHeroVideoLoop(video, startSec) {
+  const LOOP_LEAD = 0.15;
 
-  function atStart() {
-    return node.currentTime >= startSec - EPS;
+  function play() {
+    if (document.visibilityState !== "visible") return;
+    video.play().catch(() => {});
   }
 
-  function revealAndPlay() {
-    if (!atStart()) return;
-    if (!ready) {
-      ready = true;
-      heroVideoReady = true;
-    }
-    if (node.paused) node.play().catch(() => {});
+  function rewind() {
+    video.currentTime = startSec;
+    play();
   }
 
-  function onLoaded() {
-    node.pause();
-    if (!atStart()) node.currentTime = startSec;
-    else revealAndPlay();
+  function onLoadedMetadata() {
+    if (video.currentTime < startSec - 0.05) video.currentTime = startSec;
+    play();
   }
 
-  function onSeeked() {
-    if (!atStart()) {
-      node.currentTime = startSec;
-      return;
-    }
-    revealAndPlay();
+  function onTimeUpdate() {
+    const duration = video.duration;
+    if (!Number.isFinite(duration) || duration <= startSec + 0.25) return;
+    if (video.currentTime >= duration - LOOP_LEAD) rewind();
   }
 
-  function onEnded() {
-    node.currentTime = startSec;
+  function onVisibility() {
+    if (document.visibilityState === "visible") play();
   }
 
-  node.addEventListener("loadedmetadata", onLoaded);
-  node.addEventListener("seeked", onSeeked);
-  node.addEventListener("ended", onEnded);
-  if (node.readyState >= 1) onLoaded();
+  video.addEventListener("loadedmetadata", onLoadedMetadata);
+  video.addEventListener("canplay", play);
+  video.addEventListener("timeupdate", onTimeUpdate);
+  video.addEventListener("ended", rewind);
+  document.addEventListener("visibilitychange", onVisibility);
+  if (video.readyState >= 1) onLoadedMetadata();
 
-  return {
-    destroy() {
-      node.removeEventListener("loadedmetadata", onLoaded);
-      node.removeEventListener("seeked", onSeeked);
-      node.removeEventListener("ended", onEnded);
-    },
+  return () => {
+    video.removeEventListener("loadedmetadata", onLoadedMetadata);
+    video.removeEventListener("canplay", play);
+    video.removeEventListener("timeupdate", onTimeUpdate);
+    video.removeEventListener("ended", rewind);
+    document.removeEventListener("visibilitychange", onVisibility);
   };
 }
 
@@ -143,12 +137,17 @@ onMount(() => {
   };
 });
 
-/** @type {boolean | null} */
-let reduceMotion = null;
-/** @type {Record<string, boolean>} */
-let revealed = {};
+let reduceMotion = false;
+/** @type {HTMLVideoElement | null} */
+let heroVideoEl = null;
+/** @type {(() => void) | null} */
+let detachHeroLoop = null;
+/** @type {HTMLVideoElement | null} */
+let heroLoopTarget = null;
 /** @type {Swiper | null} */
 let swiper = null;
+/** @type {number | null} */
+let pendingSwiperIndex = null;
 /** @type {HTMLElement | undefined} */
 let swiperEl;
 /** @type {HTMLElement | undefined} */
@@ -158,72 +157,16 @@ let viewerCloseEl;
 /** @type {HTMLElement | null} */
 let viewerTriggerEl = null;
 
-/** @param {string} key */
-function markRevealed(key) {
-  if (revealed[key]) return;
-  revealed = { ...revealed, [key]: true };
-}
-
-/**
- * Blur placeholder stays until the tile is on screen and the sharp img decoded.
- * @param {HTMLElement} node
- * @param {string} key
- */
-function blurReveal(node, key) {
-  /** @type {IntersectionObserver | undefined} */
-  let io;
-  let inView = false;
-  const sharp = node.querySelector(".galeria-grid__img");
-
-  function tryReveal() {
-    if (reduceMotion) {
-      markRevealed(key);
-      return;
-    }
-    if (!inView) return;
-    if (
-      sharp instanceof HTMLImageElement &&
-      !(sharp.complete && sharp.naturalWidth > 0)
-    ) {
-      return;
-    }
-    markRevealed(key);
+$: if (browser && heroVideoEl && !reduceMotion) {
+  if (heroVideoEl !== heroLoopTarget) {
+    if (detachHeroLoop) detachHeroLoop();
+    heroLoopTarget = heroVideoEl;
+    detachHeroLoop = attachHeroVideoLoop(heroVideoEl, HERO_VIDEO_START);
   }
-
-  function onLoad() {
-    tryReveal();
-  }
-
-  if (sharp instanceof HTMLImageElement) {
-    sharp.addEventListener("load", onLoad);
-    sharp.addEventListener("error", onLoad);
-  }
-
-  if (typeof IntersectionObserver === "undefined") {
-    inView = true;
-    tryReveal();
-  } else {
-    io = new IntersectionObserver(
-      (entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        inView = true;
-        if (io) io.disconnect();
-        tryReveal();
-      },
-      { root: null, rootMargin: "0px 0px -8% 0px", threshold: 0.18 },
-    );
-    io.observe(node);
-  }
-
-  return {
-    destroy() {
-      if (sharp instanceof HTMLImageElement) {
-        sharp.removeEventListener("load", onLoad);
-        sharp.removeEventListener("error", onLoad);
-      }
-      if (io) io.disconnect();
-    },
-  };
+} else if (detachHeroLoop) {
+  detachHeroLoop();
+  detachHeroLoop = null;
+  heroLoopTarget = null;
 }
 
 /** @param {number} sectionIndex @param {number} photoIndex */
@@ -244,8 +187,22 @@ function syncViewerFromFlat(index) {
 
 function destroySwiper() {
   if (!swiper) return;
-  swiper.destroy(true, true);
+  swiper.destroy(false, false);
   swiper = null;
+}
+
+function mountViewerSwiper() {
+  if (pendingSwiperIndex === null || !viewerOpen || !swiperEl) return;
+  const startIndex = pendingSwiperIndex;
+  pendingSwiperIndex = null;
+  initSwiper(startIndex);
+  if (viewerEl && viewerCloseEl) {
+    try {
+      trapFocus(viewerEl, viewerCloseEl);
+    } catch {
+      viewerCloseEl.focus();
+    }
+  }
 }
 
 function initSwiper(startIndex) {
@@ -256,8 +213,9 @@ function initSwiper(startIndex) {
   swiper = new Ctor(swiperEl, {
     slidesPerView: 1,
     spaceBetween: 0,
-    speed: reduceMotion ? 0 : 720,
+    speed: reduceMotion ? 0 : 520,
     initialSlide: startIndex,
+    centeredSlides: true,
     grabCursor: true,
     resistanceRatio: 0.62,
     threshold: 8,
@@ -269,10 +227,22 @@ function initSwiper(startIndex) {
     observer: true,
     observeParents: true,
     on: {
+      init(sw) {
+        sw.slideTo(startIndex, 0);
+        sw.updateSize();
+        sw.updateSlides();
+      },
       slideChange(sw) {
         syncViewerFromFlat(sw.activeIndex);
       },
     },
+  });
+  swiper.updateSize();
+  swiper.update();
+  requestAnimationFrame(() => {
+    swiper?.slideTo(startIndex, 0);
+    swiper?.updateSize();
+    swiper?.update();
   });
   } catch (err) {
     console.error("galeria viewer swiper failed", err);
@@ -284,6 +254,7 @@ async function openViewer(sectionIndex, photoIndex) {
   const index = flatIndexFor(sectionIndex, photoIndex);
   syncViewerFromFlat(index < 0 ? 0 : index);
   viewerOpen = true;
+  pendingSwiperIndex = viewerFlatIndex;
   if (browser) {
     viewerTriggerEl =
       document.activeElement instanceof HTMLElement
@@ -291,19 +262,12 @@ async function openViewer(sectionIndex, photoIndex) {
         : null;
     document.body.style.overflow = "hidden";
     await tick();
-    if (!swiperEl) await tick();
-    initSwiper(viewerFlatIndex);
-    if (viewerEl && viewerCloseEl) {
-      try {
-        trapFocus(viewerEl, viewerCloseEl);
-      } catch {
-        viewerCloseEl.focus();
-      }
-    }
+    mountViewerSwiper();
   }
 }
 
 function closeViewer() {
+  pendingSwiperIndex = null;
   destroySwiper();
   viewerOpen = false;
   if (browser) {
@@ -312,6 +276,10 @@ function closeViewer() {
     viewerTriggerEl = null;
   }
 }
+
+afterUpdate(() => {
+  if (pendingSwiperIndex !== null && viewerOpen) mountViewerSwiper();
+});
 
 /** @param {-1 | 1} direction */
 function navigateViewer(direction) {
@@ -333,23 +301,10 @@ function handleKeydown(event) {
   }
 }
 
-/** @param {HTMLElement} node @param {boolean} on */
-function pageInert(node, on) {
-  function apply(value) {
-    if (value) node.setAttribute("inert", "");
-    else node.removeAttribute("inert");
-  }
-  apply(on);
-  return {
-    update: apply,
-    destroy() {
-      node.removeAttribute("inert");
-    },
-  };
-}
-
 onDestroy(() => {
+  if (viewerOpen) closeViewer();
   destroySwiper();
+  if (detachHeroLoop) detachHeroLoop();
   if (!browser) return;
 
   removeTrapFocus();
@@ -370,7 +325,7 @@ onDestroy(() => {
 
 <svelte:window on:keydown={handleKeydown} />
 
-<div class="galeria-page galeria-page--archive" use:pageInert={viewerOpen}>
+<div class="galeria-page galeria-page--archive">
   <div class="galeria-page__bg" aria-hidden="true"></div>
 
   <header class="galeria-page__header">
@@ -387,17 +342,18 @@ onDestroy(() => {
         />
       {:else}
         <video
+          bind:this={heroVideoEl}
           class="galeria-page__hero-media"
-          class:galeria-page__hero-media--ready={heroVideoReady}
-          src="{GALERIA_HERO.src}#t={HERO_VIDEO_START}"
+          src={GALERIA_HERO.src}
+          poster={GALERIA_HERO.poster}
           width={GALERIA_HERO.width}
           height={GALERIA_HERO.height}
           muted
           playsinline
+          autoplay
           preload="auto"
           disablepictureinpicture
           aria-label={GALERIA_HERO.alt}
-          use:heroLoopFrom={HERO_VIDEO_START}
         ></video>
       {/if}
       {#if GALERIA_PHOTOGRAPHER}
@@ -436,41 +392,17 @@ onDestroy(() => {
             {section.name}
           </a>
         </h2>
-        {#each section.photos as photo, photoIndex}
-          {@const revealKey = `${section.id}-${photoIndex}`}
+        {#each section.photos as photo, photoIndex (`${section.id}-${photoIndex}`)}
           <button
             type="button"
             class="galeria-grid__tile"
             aria-label="Look {photoIndex + 1}, {section.name}"
             on:click={() => openViewer(sectionIndex, photoIndex)}
           >
-            <span
-              class="galeria-grid__media"
-              class:galeria-grid__media--ready={revealed[revealKey] || reduceMotion}
-              use:blurReveal={revealKey}
-            >
-              <img
-                class="galeria-grid__img"
-                src={photo.src}
-                alt=""
-                width="2195"
-                height="3072"
-                loading={sectionIndex === 0 && photoIndex < 3 ? "eager" : "lazy"}
-                decoding="async"
-                draggable="false"
-              />
-              <img
-                class="galeria-grid__placeholder"
-                src={photo.src}
-                alt=""
-                width="2195"
-                height="3072"
-                loading={sectionIndex === 0 && photoIndex < 3 ? "eager" : "lazy"}
-                decoding="async"
-                draggable="false"
-                aria-hidden="true"
-              />
-            </span>
+            <GaleriaGridPhoto
+              src={photo.src}
+              eager={sectionIndex === 0 && photoIndex < 2}
+            />
             <span class="galeria-grid__tile-caption" aria-hidden="true">
               Look #{photoIndex + 1}
               <span class="galeria-grid__tile-caption-designer">{section.name}</span>
@@ -543,8 +475,8 @@ onDestroy(() => {
                   class="galeria-viewer__img"
                   src={slide.src}
                   alt={slide.alt}
-                  width="2195"
-                  height="3072"
+                  width="1143"
+                  height="1600"
                   decoding="async"
                   draggable="false"
                 />
@@ -637,7 +569,6 @@ onDestroy(() => {
   background-color: var(--galeria-bg);
   background-image: none;
   transform: translate3d(0, 0, 0);
-  will-change: transform;
 }
 
 .galeria-page__header {
@@ -666,11 +597,6 @@ onDestroy(() => {
   aspect-ratio: 16 / 9;
   object-fit: cover;
   object-position: center 42%;
-  opacity: 0;
-}
-
-.galeria-page__hero-media.galeria-page__hero-media--ready {
-  opacity: 1;
 }
 
 .galeria-page__header-inner {
@@ -890,63 +816,14 @@ onDestroy(() => {
   line-height: 0;
   overflow: hidden;
   isolation: isolate;
-  contain: paint;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  cursor: pointer;
 }
 
 .galeria-grid__tile:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 2px;
-}
-
-.galeria-grid__media {
-  position: relative;
-  display: block;
-  width: 100%;
-  overflow: hidden;
-  aspect-ratio: 2195 / 3072;
-  line-height: 0;
-}
-
-.galeria-grid__img,
-.galeria-grid__placeholder {
-  display: block;
-  width: 100%;
-  height: auto;
-  aspect-ratio: 2195 / 3072;
-  object-fit: cover;
-  object-position: center top;
-  user-select: none;
-  -webkit-user-drag: none;
-  pointer-events: none;
-}
-
-.galeria-grid__placeholder {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  width: 100%;
-  height: 100%;
-  filter: blur(17.6px) saturate(1.12) brightness(1.04);
-  transform: scale(1.14);
-  transform-origin: center center;
-  opacity: 1;
-  transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.galeria-grid__media--ready .galeria-grid__placeholder {
-  opacity: 0;
-  pointer-events: none;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .galeria-grid__placeholder {
-    filter: none;
-    transform: none;
-    opacity: 0;
-    transition: none;
-  }
 }
 
 .galeria-grid__filler {
@@ -1127,7 +1004,7 @@ onDestroy(() => {
   }
 }
 
-/* —— Viewer (fixed overlay; overrides global img { width: 100% }) —— */
+/* —— Viewer (SS26 galería: reuse this block + galeria-viewer__* markup) —— */
 .galeria-viewer {
   position: fixed;
   inset: 0;
@@ -1164,12 +1041,16 @@ onDestroy(() => {
 }
 
 .galeria-viewer__frame {
+  --galeria-viewer-max-h: calc(
+    100dvh - 5.7rem - env(safe-area-inset-top, 0px) -
+      env(safe-area-inset-bottom, 0px)
+  );
   position: absolute;
   inset: 0;
   z-index: 1;
   display: flex;
-  align-items: stretch;
-  justify-content: stretch;
+  align-items: center;
+  justify-content: center;
   overflow: hidden;
   padding: calc(2.85rem + env(safe-area-inset-top, 0px)) 1.15rem
     calc(2.85rem + env(safe-area-inset-bottom, 0px));
@@ -1177,21 +1058,28 @@ onDestroy(() => {
 }
 
 .galeria-viewer__swiper {
+  flex: 1 1 auto;
   width: 100%;
+  max-width: 100%;
   height: 100%;
+  max-height: 100%;
   overflow: hidden;
+  margin: 0;
 }
 
 .galeria-viewer :global(.swiper-wrapper) {
   height: 100%;
+  align-items: center;
   transition-timing-function: cubic-bezier(0.22, 1.15, 0.32, 1) !important;
 }
 
 .galeria-viewer :global(.swiper-slide) {
-  display: flex;
+  display: flex !important;
   align-items: center;
   justify-content: center;
-  width: 100%;
+  flex-shrink: 0 !important;
+  width: 100% !important;
+  max-width: 100%;
   height: 100%;
   box-sizing: border-box;
 }
@@ -1200,22 +1088,28 @@ onDestroy(() => {
   position: relative;
   z-index: 1;
   display: block;
-  flex-shrink: 1;
+  flex: 0 0 auto;
+  box-sizing: border-box;
   width: auto !important;
   height: auto !important;
   max-width: min(100%, calc(100vw - 2.3rem)) !important;
-  max-height: calc(
-    100dvh - 5.7rem - env(safe-area-inset-top, 0px) -
-      env(safe-area-inset-bottom, 0px)
-  ) !important;
-  min-width: 1px;
-  min-height: 1px;
+  max-height: var(--galeria-viewer-max-h) !important;
+  min-width: 0;
+  min-height: 0;
   margin: auto;
   object-fit: contain;
   object-position: center center;
   user-select: none;
   -webkit-user-drag: none;
   pointer-events: auto;
+}
+
+/* Beat global `img { width: 100% }` in base.css inside the lightbox */
+.galeria-viewer :global(img.galeria-viewer__img) {
+  width: auto !important;
+  height: auto !important;
+  max-width: min(100%, calc(100vw - 2.3rem)) !important;
+  max-height: var(--galeria-viewer-max-h) !important;
 }
 
 .galeria-viewer__break {
@@ -1230,7 +1124,7 @@ onDestroy(() => {
   justify-content: center;
   flex-shrink: 1;
   box-sizing: border-box;
-  width: min(100%, calc(var(--galeria-viewer-photo-max-h) * 2195 / 3072));
+  width: min(100%, calc(var(--galeria-viewer-photo-max-h) * 1143 / 1600));
   max-width: min(100%, calc(100vw - 2.3rem));
   aspect-ratio: 2195 / 3072;
   height: auto;

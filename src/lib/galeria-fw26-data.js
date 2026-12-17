@@ -1,3 +1,8 @@
+/**
+ * FW26 gallery manifest (sections, counts, hero).
+ * For SS26: duplicate → `galeria-ss26-data.js`, update slugs/paths under `/show-assets/ss26/`,
+ * and reuse `GaleriaGridPhoto.svelte` + the `galeria-viewer__*` markup/CSS on the season route.
+ */
 /** @typedef {{ src: string; alt: string }} GaleriaPhoto */
 /** @typedef {{ id: string; name: string; instagram: string; photos: GaleriaPhoto[] }} GaleriaSection */
 
@@ -33,7 +38,7 @@ export const GALERIA_SECTIONS = [
     id: "7-19-13",
     name: "7 19 13",
     instagram: "https://www.instagram.com/71913_____/",
-    photos: photosFor("7-19-13", 7, "7 19 13"),
+    photos: photosFor("7-19-13", 8, "7 19 13"),
   },
   {
     id: "narc-moda",
