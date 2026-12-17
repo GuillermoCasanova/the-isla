@@ -79,6 +79,20 @@ Marketing / event site for **The Isla**, built with **[SvelteKit](https://kit.sv
    - **`NOTION_DB`**
 4. Redeploy after changing env vars.
 
+**Production branch:** Vercel **Settings → Git** should use **`main`** as the production branch.
+
+**If pushes to `main` do not create a new Deployment:** use **Deployments → Create Deployment** and pick the latest `main` commit, or fix the Vercel GitHub app connection for this repo.
+
+**GitHub Actions backup (recommended):** workflow [`.github/workflows/vercel-production.yml`](.github/workflows/vercel-production.yml) deploys on every push to `main`. Add these repository secrets (**Settings → Secrets and variables → Actions**):
+
+| Secret | Where to get it |
+|--------|------------------|
+| `VERCEL_TOKEN` | Vercel → Account Settings → Tokens |
+| `VERCEL_ORG_ID` | Project **Settings → General** (or `vercel link` → `.vercel/project.json`) |
+| `VERCEL_PROJECT_ID` | Same as above |
+
+After secrets are set, the next push to `main` builds and promotes to Production even when the Vercel Git webhook is stuck.
+
 No `vercel.json` is required. An old static-style `vercel.json` with catch-all 404 routes would break SSR and was removed.
 
 Local check after a build: `npm run preview` or `npm start`.
